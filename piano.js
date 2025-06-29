@@ -19,7 +19,7 @@ export class Piano {
         
         this.blackKeyMap = {
             'Digit1': 'C#', 'Digit2': 'D#', 'Digit3': 'F#', 'Digit4': 'G#', 'Digit5': 'A#',
-            'Digit8': 'C#', 'Digit9': 'D#', 'Digit0': 'F#', 'Minus': 'G#', 'Equal': 'A#'
+            'Digit8': 'C#', 'Digit9': 'D#', 'Minus': 'F#', 'Equal': 'G#', 'Backspace': 'A#'
         };
         
         this.initializePiano();
@@ -32,7 +32,7 @@ export class Piano {
         
         // Define keyboard key labels in order for playable keys
         const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'];
-        const blackKeyLabels = ['1', '2', '3', '4', '5', '8', '9', '0', '-', '='];
+        const blackKeyLabels = ['1', '2', '3', '4', '5', '8', '9', '-', '=', '⌫'];
         
         let whiteKeyIndex = 0;
         let blackKeyIndex = 0;
@@ -106,7 +106,7 @@ export class Piano {
                 this.changeOctave(-1);
                 return;
             }
-            if (e.code === 'Backspace') {
+            if (e.code === 'Digit7') {
                 e.preventDefault();
                 this.changeOctave(1);
                 return;
