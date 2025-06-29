@@ -4,7 +4,7 @@ import { PianoRenderer } from './piano-renderer.js';
 import { AudioEngine } from './audio-engine.js';
 
 export class Piano {
-    constructor() {
+    constructor(keyboardMapping) {
         this.currentOctave = 4;
         this.isRightShiftDown = false;
         
@@ -16,8 +16,10 @@ export class Piano {
             {
                 onNotePlay: (note) => this.playNote(note),
                 onNoteStop: (note) => this.stopNote(note)
-            }
+            },
+            keyboardMapping // Pass keyboardMapping to the renderer at construction
         );
+        this.keyboardMapping = keyboardMapping; // Also store it on piano
         
         this.initializePiano();
         this.setupKeyboardListeners();

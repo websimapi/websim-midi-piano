@@ -4,10 +4,19 @@ import { KeyboardMapping } from './keyboard-mapping.js';
 
 class App {
     constructor() {
-        this.piano = new Piano();
+        // Create keyboardMapping first, as Piano depends on it for initial render.
+        this.keyboardMapping = new KeyboardMapping(null, null); // Create instance without dependencies first
+        
+        // Now create piano and midi player, providing the mapping instance
+        this.piano = new Piano(this.keyboardMapping);
         this.midiPlayer = new MidiPlayer(this.piano);
-        this.keyboardMapping = new KeyboardMapping(this.piano, this.midiPlayer);
-        this.piano.setKeyboardMapping(this.keyboardMapping);
+        
+        // Now that piano and midiPlayer exist, set them on the keyboardMapping instance
+        this.keyboardMapping.piano = this.piano;
+        this.keyboardMapping.midiPlayer = this.midiPlayer;
+
+        // Render the UI for mapping now that all components are linked.
+        this.keyboardMapping.renderMappingUI();
         
         this.setupEventListeners();
     }
