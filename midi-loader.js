@@ -19,10 +19,13 @@ export class MidiLoader {
                 });
             });
 
-            // Update the total duration
+            // The duration is a getter and will be automatically recalculated
+            // after shifting the notes. The following block caused the error.
+            /*
             if (this.midiData.duration > 0) {
                 this.midiData.duration += timeOffset;
             }
+            */
             
             console.log('MIDI loaded and shifted by 5s:', this.midiData);
             return true;
