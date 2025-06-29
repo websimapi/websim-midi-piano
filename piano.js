@@ -154,29 +154,35 @@ export class Piano {
         shiftKey.textContent = 'L-SHIFT';
         leftPianoEl.appendChild(shiftKey);
         
-        const octaveShift = this.isLeftShiftDown ? 1 : 0;
-        let startOctave = this.currentOctave - 1 - octaveShift;
+        const octaveShift = this.isLeftShiftDown ? -1 : 0;
 
-        // Correctly descending notes: B, A, G, F, E, D, C, B, A, G
-        // Z should be E, X should be F, etc. This means keys map to an ascending scale from E.
+        // Correctly descending notes for Z, X, C...
+        // The keys are Z, X, C, V, B, N, M, ',', '.', '/'
+        // Their notes should be the ones below the main keyboard's C4 (when currentOctave is 4).
+        // That is: B3, A3, G3, F3, E3, D3, C3...
+        // The physical layout is Z, X, C ... so we map them to notes going up from a lower octave start.
+        
+        const whiteKeyLabels = ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
         const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
         
-        let currentOctave = this.currentOctave - 2 - octaveShift;
+        let currentOctave = this.currentOctave - 2 + octaveShift;
 
         for (let i = 0; i < whiteKeyLabels.length; i++) {
             const noteName = notes[i];
             
-            if (noteName === 'C') {
+            if (i > 0 && noteName === 'C') {
                 currentOctave++;
             }
             const note = `${noteName}${currentOctave}`;
             const whiteKey = this.createKeyElement('white', note, whiteKeyLabels[i]);
             leftPianoEl.appendChild(whiteKey);
 
-            if (['C', 'D', 'F', 'G', 'A'].includes(noteName)) {
-                // ... black key creation logic might need refinement, but let's fix white keys first.
-                const blackNote = `${noteName}#${currentOctave}`;
-                
+            if (['E', 'F', 'G', 'A', 'C', 'D'].includes(noteName)) {
+                 const blackNoteName = (noteName === 'E' || noteName === 'B') ? null : `${noteName}#`;
+                 if (!blackNoteName) continue;
+
+                 const blackNote = `${blackNoteName}${currentOctave}`;
+                 
                  const blackKey = this.createKeyElement('black', blackNote, '');
                  // Position needs to account for the L-SHIFT key.
                  const leftPosition = (i * 47) + 30 + 47; 
