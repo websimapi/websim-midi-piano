@@ -24,7 +24,7 @@ export class MidiPlayer {
     }
     
     setupCanvas() {
-        const pianoContainer = document.querySelector('.piano-container');
+        const pianoContainer = document.querySelector('#main-piano-container');
         // Resize canvas to fit container
         const resizeCanvas = () => {
             const rect = this.canvas.parentElement.getBoundingClientRect();

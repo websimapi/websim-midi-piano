@@ -92,32 +92,44 @@ body {
     margin-top: 5px;
 }
 
+.full-keyboard-layout {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+}
+
+.visualizer {
+    position: relative;
+    flex-shrink: 0; /* Prevent shrinking */
+    width: 1100px; /* Approximate width of the main piano */
+    height: 500px; /* Give it some height for falling notes */
+}
+
 .game-area {
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center; /* Center the visualizer */
+    justify-content: flex-end; /* Align keyboards to the bottom */
     align-items: center;
     position: relative;
     padding: 20px 0;
+    overflow-x: auto; /* Allow horizontal scrolling if needed */
 }
 
 .sub-keyboards-container {
-    display: flex;
-    justify-content: space-between;
-    width: 1200px;
-    max-width: 100%;
-    margin-top: 10px;
+    display: none; /* No longer used */
 }
 
 .sub-keyboard-container {
-    position: relative; /* Changed from absolute */
+    position: relative;
     width: auto;
     background: rgba(0, 0, 0, 0.5);
     padding: 10px;
     display: flex;
     justify-content: center;
     z-index: 1;
+    height: fit-content; /* Adjust height to content */
 }
 
 .sub-keyboard-container .piano {
@@ -154,11 +166,15 @@ body {
     bottom: 0;
     left: 0;
     width: 100%;
-    background: rgba(0, 0, 0, 0.5);
-    padding: 20px;
+    padding: 0; /* Was 20px, sub-keyboard has padding now */
     display: flex;
     justify-content: center;
     z-index: 1;
+}
+
+#main-piano-container {
+     background: rgba(0, 0, 0, 0.5);
+     padding: 20px;
 }
 
 .piano {
