@@ -61,13 +61,13 @@ export class Piano {
     highlightKey(note, active) {
         const keyElement = document.querySelector(`[data-note="${note}"]`);
         if (keyElement) {
-            // Clear any existing fill animation styles
-            keyElement.style.background = ''; 
-            keyElement.style.transition = '';
-
             if (active) {
                 keyElement.classList.add('active');
             } else {
+                // Clear any existing fill animation styles before removing 'active'
+                keyElement.style.backgroundImage = ''; 
+                keyElement.style.backgroundSize = ''; 
+                keyElement.style.transition = '';
                 keyElement.classList.remove('active');
             }
         }

@@ -20,6 +20,10 @@
             <input type="file" id="midi-file" accept=".mid,.midi" class="file-input">
             <button id="play-btn" class="control-btn" disabled>Play</button>
             <button id="stop-btn" class="control-btn" disabled>Stop</button>
+            <div class="delay-control">
+                <label for="midi-delay">Start Delay: <span id="delay-value">5</span>s</label>
+                <input type="range" id="midi-delay" min="0" max="10" value="5" step="1">
+            </div>
             <div class="octave-info">
                 <span>Octave: <span id="current-octave">4</span></span>
                 <small>(TAB: -1 octave, Numpad8: +1 octave)</small>

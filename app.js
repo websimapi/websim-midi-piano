@@ -17,11 +17,18 @@ class App {
         const midiFileInput = document.getElementById('midi-file');
         const playBtn = document.getElementById('play-btn');
         const stopBtn = document.getElementById('stop-btn');
+        const delaySlider = document.getElementById('midi-delay');
+        const delayValueSpan = document.getElementById('delay-value');
         
+        delaySlider.addEventListener('input', () => {
+            delayValueSpan.textContent = delaySlider.value;
+        });
+
         midiFileInput.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (file) {
-                const success = await this.midiPlayer.loadMidi(file);
+                const timeOffset = parseFloat(delaySlider.value);
+                const success = await this.midiPlayer.loadMidi(file, timeOffset);
                 if (success) {
                     playBtn.disabled = false;
                     playBtn.textContent = 'Play';

@@ -48,6 +48,22 @@ body {
     z-index: 3;
 }
 
+.delay-control {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.delay-control label {
+    font-size: 12px;
+}
+
+.delay-control input[type="range"] {
+    width: 100px;
+    margin-top: 2px;
+}
+
 .shift-info {
     text-align: center;
     opacity: 0.7;
@@ -244,6 +260,11 @@ body {
     transform: translateY(2px);
 }
 
+.white-key:not(.active) {
+    background: linear-gradient(to bottom, #ffffff 0%, #f0f0f0 100%);
+    color: #666;
+}
+
 .function-key {
     background: linear-gradient(to bottom, #e8e8e8, #d8d8d8);
     color: #888;
@@ -281,6 +302,11 @@ body {
     background: linear-gradient(to bottom, #ff6b6b 0%, #ee5a52 100%);
     color: white;
     transform: translateY(2px);
+}
+
+.black-key:not(.active) {
+    background: linear-gradient(to bottom, #333 0%, #111 100%);
+    color: #ccc;
 }
 
 .keyboard-guide {

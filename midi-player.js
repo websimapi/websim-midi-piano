@@ -23,8 +23,8 @@ export class MidiPlayer {
         this.keyHitAnimator = new KeyHitAnimator();
     }
 
-    async loadMidi(file) {
-        return await this.midiLoader.loadMidi(file);
+    async loadMidi(file, timeOffset) {
+        return await this.midiLoader.loadMidi(file, timeOffset);
     }
 
     play() {
