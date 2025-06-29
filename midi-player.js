@@ -18,20 +18,18 @@ export class MidiPlayer {
         this.lookaheadTime = 5; // seconds to look ahead for notes
         this.fallTime = 5; // seconds for notes to fall from top to piano
         this.lastScheduleTime = 0; // Track last time we scheduled notes
-        this.hitLineY = 0;
         
         this.setupCanvas();
     }
     
     setupCanvas() {
         const visualizerWrapper = document.querySelector('.visualizer-wrapper');
-        const mainPianoContainer = document.querySelector('#main-piano-container');
         // Resize canvas to fit container
         const resizeCanvas = () => {
             const rect = visualizerWrapper.getBoundingClientRect();
             this.canvas.width = rect.width;
             this.canvas.height = rect.height;
-            this.hitLineY = this.canvas.height - mainPianoContainer.offsetHeight;
+            // No longer need to set a single hitLineY here.
         };
         
         resizeCanvas();
@@ -161,7 +159,7 @@ export class MidiPlayer {
             y: 0, // Will be calculated in animate()
             width: keyPosition.width * 0.9, // Slightly smaller for better visual
             height: durationHeight,
-            targetY: this.hitLineY - durationHeight, // Target for the top of the note
+            targetY: keyPosition.hitLineY - durationHeight, // Target for the top of the note
             time: note.time,
             duration: note.duration,
             velocity: note.velocity,
@@ -188,21 +186,24 @@ export class MidiPlayer {
         if (!keyElement) return null;
         
         // Find the parent piano container to calculate relative positions correctly
-        const pianoEl = keyElement.closest('.piano');
-        if (!pianoEl) return null;
+        const pianoContainer = keyElement.closest('.piano-container');
+        if (!pianoContainer) return null;
 
-        const pianoRect = pianoEl.getBoundingClientRect();
+        const pianoContainerRect = pianoContainer.getBoundingClientRect();
         const keyRect = keyElement.getBoundingClientRect();
         const canvasRect = this.canvas.getBoundingClientRect();
+
+        const hitLineY = this.canvas.height - pianoContainerRect.height;
         
-        // We calculate the position relative to the piano element itself, 
-        // then add the piano's offset from the canvas.
-        const pianoXInCanvas = pianoRect.left - canvasRect.left;
-        const keyXInPiano = keyRect.left - pianoRect.left;
+        // We calculate the position relative to the piano container itself, 
+        // then add the container's offset from the canvas.
+        const pianoContainerXInCanvas = pianoContainerRect.left - canvasRect.left;
+        const keyXInPiano = keyRect.left - pianoContainerRect.left;
 
         return {
-            x: pianoXInCanvas + keyXInPiano,
-            width: keyRect.width
+            x: pianoContainerXInCanvas + keyXInPiano,
+            width: keyRect.width,
+            hitLineY: hitLineY,
         };
     }
     
