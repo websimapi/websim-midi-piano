@@ -185,7 +185,7 @@ export class Piano {
         }
     }
     
-    playNote(note) {
+    playNote(note, isMidiPlayback = false) {
         if (!this.activeKeys.has(note)) {
             // Start audio context on first user interaction
             if (Tone.context.state !== 'running') {
@@ -193,29 +193,40 @@ export class Piano {
             }
             this.activeKeys.add(note);
             this.synth.triggerAttack(note);
-            this.highlightKey(note, true);
+            this.highlightKey(note, true, isMidiPlayback);
         }
     }
     
-    stopNote(note) {
+    stopNote(note, isMidiPlayback = false) {
         if (this.activeKeys.has(note)) {
             this.activeKeys.delete(note);
             this.synth.triggerRelease(note);
-            this.highlightKey(note, false);
+            this.highlightKey(note, false, isMidiPlayback);
         }
     }
     
-    highlightKey(note, active) {
+    highlightKey(note, active, isMidiPlayback = false) {
         const keyElement = document.querySelector(`[data-note="${note}"]`);
         if (keyElement) {
-            // Clear any existing fill animation styles
-            keyElement.style.background = ''; 
-            keyElement.style.transition = '';
+            // For MIDI playback, animation styles are handled by MidiPlayer.
+            // For manual play, we clear styles to ensure correct appearance.
+            if (!isMidiPlayback) {
+                keyElement.style.background = ''; 
+                keyElement.style.transition = '';
+                keyElement.style.backgroundSize = '';
+                keyElement.style.backgroundPosition = '';
+            }
 
             if (active) {
-                keyElement.classList.add('active');
+                const activeClass = isMidiPlayback ? 'midi-active' : 'active';
+                keyElement.classList.add(activeClass);
             } else {
-                keyElement.classList.remove('active');
+                keyElement.classList.remove('active', 'midi-active');
+                // Clean up styles on release regardless of play type
+                keyElement.style.background = ''; 
+                keyElement.style.transition = '';
+                keyElement.style.backgroundSize = '';
+                keyElement.style.backgroundPosition = '';
             }
         }
     }
