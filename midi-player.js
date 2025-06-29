@@ -286,12 +286,20 @@ export class MidiPlayer {
     updateShiftKeyHighlight(noteName) {
         if (!this.piano) return;
 
-        const noteOctave = parseInt(noteName.match(/\d+$/)[0]);
+        const noteMidi = new Midi(noteName).toMidi();
         const mainOctave = this.piano.currentOctave;
+        
+        const mainLowestNoteMidi = new Midi(`C${mainOctave}`).toMidi();
+        const mainHighestNoteMidi = new Midi(`B${mainOctave + 1}`).toMidi();
 
-        // Determine if note falls into a range that requires shift
-        const isLeftShiftNote = noteOctave < mainOctave - 1;
-        const isRightShiftNote = noteOctave > mainOctave + 2;
+        const subLeftLowestNoteMidi = new Midi(`E${mainOctave - 1}`).toMidi();
+        const subLeftShiftLowestNoteMidi = new Midi(`A${mainOctave - 2}`).toMidi();
+
+        const subRightHighestNoteMidi = new Midi(`G${mainOctave + 2}`).toMidi();
+        const subRightShiftHighestNoteMidi = new Midi(`C${mainOctave + 4}`).toMidi();
+        
+        const isLeftShiftNote = noteMidi < subLeftLowestNoteMidi;
+        const isRightShiftNote = noteMidi > subRightHighestNoteMidi;
 
         const leftShiftKey = document.getElementById('left-shift-key');
         const rightShiftKey = document.getElementById('right-shift-key');
@@ -301,7 +309,13 @@ export class MidiPlayer {
                 leftShiftKey.classList.add('active');
             } else {
                 // Only remove if no other note requires it
-                const needsLeftShift = this.fallingNotes.some(n => n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) < mainOctave - 1);
+                const needsLeftShift = this.fallingNotes.some(n => {
+                    if (n.played && !n.released) {
+                        const n_midi = new Midi(n.name).toMidi();
+                        return n_midi < subLeftLowestNoteMidi;
+                    }
+                    return false;
+                });
                 if (!needsLeftShift) {
                     leftShiftKey.classList.remove('active');
                 }
@@ -312,7 +326,13 @@ export class MidiPlayer {
             if (isRightShiftNote) {
                 rightShiftKey.classList.add('active');
             } else {
-                const needsRightShift = this.fallingNotes.some(n => n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) > mainOctave + 2);
+                const needsRightShift = this.fallingNotes.some(n => {
+                    if (n.played && !n.released) {
+                         const n_midi = new Midi(n.name).toMidi();
+                         return n_midi > subRightHighestNoteMidi;
+                    }
+                    return false;
+                });
                  if (!needsRightShift) {
                     rightShiftKey.classList.remove('active');
                 }
