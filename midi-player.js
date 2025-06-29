@@ -177,42 +177,37 @@ export class MidiPlayer {
         // Extract note name and octave
         const noteMatch = noteName.match(/^([A-G]#?)(\d+)$/);
         if (!noteMatch) return null;
-        
+
         const [, notePart, octaveStr] = noteMatch;
         const octave = parseInt(octaveStr);
-        
+
         // Try to find a matching key in the current piano range
         let keyElement = document.querySelector(`[data-note="${noteName}"]`);
-        
+
         // If exact match not found, try mapping to visible octaves
         if (!keyElement) {
-            // Get current piano octave range
             const currentOctave = this.piano.currentOctave;
             const visibleOctaves = [currentOctave, currentOctave + 1];
-            
-            // Try to map to visible octaves
             for (const visibleOctave of visibleOctaves) {
                 const mappedNote = `${notePart}${visibleOctave}`;
                 keyElement = document.querySelector(`[data-note="${mappedNote}"]`);
                 if (keyElement) break;
             }
         }
-        
+
         if (!keyElement) return null;
-        
+
         const pianoRect = document.getElementById('piano').getBoundingClientRect();
         const keyRect = keyElement.getBoundingClientRect();
         const canvasRect = this.canvas.getBoundingClientRect();
-        
-        // Adjust x-position for better alignment
-        // We calculate the position relative to the piano element itself, 
-        // then add the piano's offset from the canvas.
+
         const pianoXInCanvas = pianoRect.left - canvasRect.left;
         const keyXInPiano = keyRect.left - pianoRect.left;
 
         return {
             x: pianoXInCanvas + keyXInPiano,
-            width: keyRect.width
+            width: keyRect.width,
+            keyElement
         };
     }
     
@@ -317,8 +312,9 @@ export class MidiPlayer {
     }
 
     startKeyHitAnimation(note) {
-        const keyElement = document.querySelector(`[data-note="${note.name}"]`);
-        if (!keyElement) return;
+        const pos = this.getKeyPosition(note.name);
+        if (!pos) return;
+        const keyElement = pos.keyElement;
 
         // Determine gradient fill based on key type
         const gradient = note.isBlack
