@@ -166,9 +166,8 @@ body {
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    flex-grow: 1; /* Allow wrapper to grow */
+    flex-grow: 1; 
     width: 100%;
-    padding: 0 20px;
 }
 
 .full-keyboard-layout {
@@ -176,8 +175,14 @@ body {
     align-items: flex-end;
     justify-content: center;
     gap: 2px;
-    position: relative; /* Ensure it's positioned within the wrapper */
-    z-index: 2; /* Pianos above canvas */
+    position: relative; 
+    z-index: 2; 
+    width: 100%;
+    padding: 0 20px;
+}
+
+.sub-keyboards-bottom-wrapper {
+    display: contents; 
 }
 
 .visualizer {
@@ -195,6 +200,7 @@ body {
     align-items: center;
     position: relative;
     overflow-x: auto; 
+    padding-bottom: 20px; 
 }
 
 .sub-keyboards-container {
@@ -238,7 +244,7 @@ body {
     width: 100%;
     height: 100%;
     background: transparent;
-    z-index: 1; /* Below the pianos */
+    z-index: 1; 
     pointer-events: none; 
 }
 
@@ -250,10 +256,10 @@ body {
 }
 
 #main-piano-container {
-     position: relative; /* Changed from absolute */
+     position: relative; 
      bottom: unset;
      left: unset;
-     width: auto; /* Changed from 100% */
+     width: auto; 
      z-index: 1;
      background: rgba(0, 0, 0, 0.5);
      padding: 20px 0;
@@ -382,6 +388,50 @@ body {
 
 .black-keys {
     color: #ff6b6b;
+}
+
+@media (max-width: 1500px) {
+    .full-keyboard-layout {
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        height: 100%;
+        padding: 0 10px 10px 10px;
+    }
+
+    #main-piano-container {
+        position: absolute;
+        bottom: 45%; 
+        left: 50%;
+        transform: translateX(-50%);
+        width: auto;
+        padding: 10px 0; 
+    }
+
+    #main-piano-container .piano {
+        transform: scale(0.85);
+        transform-origin: center;
+    }
+
+    .sub-keyboards-bottom-wrapper {
+        display: flex; 
+        justify-content: center;
+        align-items: flex-end;
+        gap: 2px;
+        width: 100%;
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        padding: inherit; 
+    }
+
+    #left-sub-keyboard-container {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        padding: inherit;
+    }
 }
 
 @media (max-width: 768px) {

@@ -49,21 +49,18 @@ export class FallingNotesRenderer {
         
         if (!keyElement) return null;
         
-        // Find the parent piano container to calculate relative positions correctly
-        const pianoContainer = keyElement.closest('.piano-container');
-        if (!pianoContainer) return null;
-
-        const pianoContainerRect = pianoContainer.getBoundingClientRect();
         const keyRect = keyElement.getBoundingClientRect();
         const canvasRect = this.canvasManager.getCanvasRect();
 
-        const hitLineY = this.canvasManager.canvas.height - pianoContainerRect.height;
+        // Calculate key's X position relative to the canvas
+        const keyXInCanvas = keyRect.left - canvasRect.left;
         
-        const pianoContainerXInCanvas = pianoContainerRect.left - canvasRect.left;
-        const keyXInPiano = keyRect.left - pianoContainerRect.left;
+        // Calculate the Y position where the note should "hit"
+        // This is the top of the key, relative to the canvas
+        const hitLineY = keyRect.top - canvasRect.top;
 
         return {
-            x: pianoContainerXInCanvas + keyXInPiano,
+            x: keyXInCanvas,
             width: keyRect.width,
             hitLineY: hitLineY,
         };
