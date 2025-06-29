@@ -109,7 +109,7 @@ body {
 .visualizer {
     position: relative;
     flex-shrink: 0; 
-    width: 1100px; 
+    width: 1020px; 
     height: 500px; 
 }
 
@@ -191,7 +191,7 @@ body {
     position: relative;
     background: #333;
     border-radius: 8px;
-    padding: 10px;
+    padding: 10px 0;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
