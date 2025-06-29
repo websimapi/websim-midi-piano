@@ -33,7 +33,7 @@ export class Piano {
         
         // Define keyboard key labels in order for playable keys
         const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\', '7/Home'];
-        const blackKeyLabels = ['2', '3', '5', '6', '7', '9', '0', '-', '=', '⌫'];
+        const blackKeyLabels = ['2', '3', '5', '6', '7', '9', '0', '=', '⌫', '/'];
         
         let whiteKeyIndex = 0;
         let blackKeyIndex = 0;
@@ -104,6 +104,14 @@ export class Piano {
         extraWhiteKey.addEventListener('mouseleave', () => this.stopNote(extraNote));
         
         pianoElement.appendChild(extraWhiteKey);
+        
+        // Add the octave control key (8/Up) - styled like TAB key
+        const octaveUpKey = document.createElement('div');
+        octaveUpKey.className = 'piano-key white-key';
+        octaveUpKey.textContent = '8/↑';
+        octaveUpKey.style.opacity = '0.7'; // Make it slightly dimmer to show it's not playable
+        octaveUpKey.style.cursor = 'default';
+        pianoElement.appendChild(octaveUpKey);
     }
     
     getKeyboardKeyForNote(note, isWhite) {
