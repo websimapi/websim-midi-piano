@@ -121,20 +121,6 @@ export class Piano {
         pianoElement.appendChild(octaveUpKey);
     }
 
-    setShiftState(isLeftShift, isRightShift) {
-        let changed = false;
-        if (this.isLeftShiftDown !== isLeftShift) {
-            this.isLeftShiftDown = isLeftShift;
-            this.initializeLeftSubKeyboard();
-            changed = true;
-        }
-        if (this.isRightShiftDown !== isRightShift) {
-            this.isRightShiftDown = isRightShift;
-            this.initializeRightSubKeyboard();
-            changed = true;
-        }
-    }
-
     initializeSubKeyboards() {
         // This method is now split into two for clarity
         this.initializeLeftSubKeyboard();
@@ -224,6 +210,26 @@ export class Piano {
         return key;
     }
     
+    playNoteForTime(note, duration) {
+        this.playNote(note);
+        setTimeout(() => this.stopNote(note), duration * 1000);
+    }
+
+    // Add methods to allow programmatic shifting of sub-keyboards
+    setLeftShiftDown(isDown) {
+        if (this.isLeftShiftDown !== isDown) {
+            this.isLeftShiftDown = isDown;
+            this.initializeLeftSubKeyboard();
+        }
+    }
+
+    setRightShiftDown(isDown) {
+        if (this.isRightShiftDown !== isDown) {
+            this.isRightShiftDown = isDown;
+            this.initializeRightSubKeyboard();
+        }
+    }
+
     getKeyboardKeyForNote(note, isWhite) {
         // This function is no longer needed since we're setting labels directly in initializePiano
         return '';
@@ -409,10 +415,5 @@ export class Piano {
                 keyElement.classList.remove('active');
             }
         }
-    }
-    
-    playNoteForTime(note, duration) {
-        this.playNote(note);
-        setTimeout(() => this.stopNote(note), duration * 1000);
     }
 }
