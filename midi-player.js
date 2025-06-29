@@ -19,18 +19,19 @@ export class MidiPlayer {
         this.fallTime = 5; // seconds for notes to fall from top to piano
         this.lastScheduleTime = 0; // Track last time we scheduled notes
         this.hitLineY = 0;
+        this.pianoHeight = 240; // from CSS
         
         this.setupCanvas();
     }
     
     setupCanvas() {
-        const pianoContainer = document.querySelector('.piano-container');
+        const visualizer = document.getElementById('visualizer');
         // Resize canvas to fit container
         const resizeCanvas = () => {
-            const rect = this.canvas.parentElement.getBoundingClientRect();
+            const rect = visualizer.getBoundingClientRect();
             this.canvas.width = rect.width;
-            this.canvas.height = rect.height;
-            this.hitLineY = this.canvas.height - pianoContainer.offsetHeight;
+            this.canvas.height = rect.height - this.pianoHeight;
+            this.hitLineY = this.canvas.height;
         };
         
         resizeCanvas();
@@ -149,9 +150,9 @@ export class MidiPlayer {
         if (keyPosition === null) return;
         
         // Calculate note height based on duration
-        const minHeight = 30;
-        const maxHeight = 100;
-        const durationHeight = Math.min(maxHeight, Math.max(minHeight, note.duration * 40));
+        const minHeight = 20; // smaller min height
+        const maxHeight = 120;
+        const durationHeight = Math.min(maxHeight, Math.max(minHeight, note.duration * 60)); // increased multiplier
         
         const fallingNote = {
             id: this.nextNoteId++, // Add unique ID
@@ -205,8 +206,6 @@ export class MidiPlayer {
         const canvasRect = this.canvas.getBoundingClientRect();
         
         // Adjust x-position for better alignment
-        // We calculate the position relative to the piano element itself, 
-        // then add the piano's offset from the canvas.
         const pianoXInCanvas = pianoRect.left - canvasRect.left;
         const keyXInPiano = keyRect.left - pianoRect.left;
 
@@ -230,11 +229,11 @@ export class MidiPlayer {
             const timeToHit = note.time - this.currentTime;
             
             // Note's bottom should hit the line, so its top is at targetY
-            note.y = note.targetY - (timeToHit * this.noteSpeed);
+            note.y = note.targetY - (timeToHit * (this.hitLineY / this.fallTime));
 
             // Play note when it reaches the right time (not position)
-            if (!note.played && this.currentTime >= note.time - 0.05) { // Small tolerance
-                this.piano.playNote(note.name);
+            if (!note.played && this.currentTime >= note.time) {
+                this.piano.playNote(note.name, true); // Pass true for midi playback
                 note.played = true;
                 this.activeNotesByFallingNote.set(note.id, note.name);
             }
@@ -246,25 +245,25 @@ export class MidiPlayer {
             }
 
             // Release note after duration with more generous timing tolerance
-            if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
+            if (note.played && !note.released && this.currentTime >= note.time + note.duration) {
                 if (this.activeNotesByFallingNote.has(note.id)) {
-                    this.piano.stopNote(note.name);
+                    this.piano.stopNote(note.name, true); // Pass true for midi playback
                     this.activeNotesByFallingNote.delete(note.id);
                 }
                 note.released = true;
             }
             
-            // Draw note only if it hasn't started the hit animation
-            if (!note.hitAnimationStarted) {
+            // Draw note only if it hasn't been played yet
+            if (!note.played) {
                 this.drawFallingNote(note);
             }
             
-            // Remove note if it's far below the screen
-            const shouldKeep = note.y < this.canvas.height + 50;
+            // Remove note if it's far below the screen OR has been released
+            const shouldKeep = !note.released;
             
             // Clean up tracking if note is being removed
             if (!shouldKeep && this.activeNotesByFallingNote.has(note.id)) {
-                this.piano.stopNote(note.name);
+                this.piano.stopNote(note.name, true);
                 this.activeNotesByFallingNote.delete(note.id);
             }
             
@@ -308,7 +307,7 @@ export class MidiPlayer {
             if (note.played && !note.released && 
                 this.currentTime > note.time + note.duration + 0.5) { // Grace period
                 if (this.activeNotesByFallingNote.has(note.id)) {
-                    this.piano.stopNote(note.name);
+                    this.piano.stopNote(note.name, true);
                     this.activeNotesByFallingNote.delete(note.id);
                 }
                 note.released = true;
@@ -320,24 +319,20 @@ export class MidiPlayer {
         const keyElement = document.querySelector(`[data-note="${note.name}"]`);
         if (!keyElement) return;
 
-        // Ensure key is visually active
+        // The animation is now primarily CSS-driven. We just control it from JS.
+        // We set the transition duration and then trigger the animation by changing background-position.
+
+        // Ensure key is visually active (for transform)
         keyElement.classList.add('active');
-
-        // Determine fill color based on key type
-        const fillColor = note.isBlack 
-            ? 'linear-gradient(to bottom, #ff6b6b 0%, #ee5a52 100%)' 
-            : 'linear-gradient(to bottom, #4ecdc4 0%, #44a08d 100%)';
-
-        // Apply background fill animation
-        keyElement.style.background = `linear-gradient(to top, ${fillColor} 0% 100%)`; // Initial state (fully filled)
         
         // This forces a reflow, making the transition work reliably
         void keyElement.offsetWidth; 
 
         // Apply the transition for the wipe effect
-        keyElement.style.transition = `background-position ${note.duration}s linear`;
-        keyElement.style.backgroundSize = '100% 200%';
-        keyElement.style.backgroundPosition = '0% 100%';
+        keyElement.style.transition = `transform 0.1s ease, background-position ${note.duration}s linear`;
+        
+        // Trigger the animation by moving background to the 'active' state part
+        keyElement.style.backgroundPosition = '0 0';
     }
     
     drawFallingNote(note) {

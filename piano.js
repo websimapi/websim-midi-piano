@@ -185,7 +185,7 @@ export class Piano {
         }
     }
     
-    playNote(note) {
+    playNote(note, isMidi = false) {
         if (!this.activeKeys.has(note)) {
             // Start audio context on first user interaction
             if (Tone.context.state !== 'running') {
@@ -193,24 +193,39 @@ export class Piano {
             }
             this.activeKeys.add(note);
             this.synth.triggerAttack(note);
-            this.highlightKey(note, true);
+
+            if (!isMidi) {
+                this.highlightKey(note, true);
+            }
         }
     }
     
-    stopNote(note) {
+    stopNote(note, isMidi = false) {
         if (this.activeKeys.has(note)) {
             this.activeKeys.delete(note);
             this.synth.triggerRelease(note);
-            this.highlightKey(note, false);
+            
+            if (!isMidi) {
+                this.highlightKey(note, false);
+            } else {
+                // For MIDI, we need to reset the key state after animation.
+                const keyElement = document.querySelector(`[data-note="${note}"]`);
+                if (keyElement) {
+                    keyElement.classList.remove('active');
+                    // Reset properties so it's ready for the next note
+                    keyElement.style.transition = '';
+                    keyElement.style.backgroundPosition = '0 100%';
+                }
+            }
         }
     }
     
     highlightKey(note, active) {
         const keyElement = document.querySelector(`[data-note="${note}"]`);
         if (keyElement) {
-            // Clear any existing fill animation styles
-            keyElement.style.background = ''; 
+            // Clear any MIDI animation styles first
             keyElement.style.transition = '';
+            keyElement.style.backgroundPosition = '0 100%';
 
             if (active) {
                 keyElement.classList.add('active');
