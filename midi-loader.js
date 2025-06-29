@@ -9,7 +9,22 @@ export class MidiLoader {
         try {
             const arrayBuffer = await file.arrayBuffer();
             this.midiData = new Midi(arrayBuffer);
-            console.log('MIDI loaded:', this.midiData);
+
+            const timeOffset = 5; // 5 seconds of silence at the beginning
+
+            // Shift all notes
+            this.midiData.tracks.forEach(track => {
+                track.notes.forEach(note => {
+                    note.time += timeOffset;
+                });
+            });
+
+            // Update the total duration
+            if (this.midiData.duration > 0) {
+                this.midiData.duration += timeOffset;
+            }
+            
+            console.log('MIDI loaded and shifted by 5s:', this.midiData);
             return true;
         } catch (error) {
             console.error('Error loading MIDI:', error);
@@ -39,4 +54,3 @@ export class MidiLoader {
         return this.midiData ? this.midiData.duration : 0;
     }
 }
-
