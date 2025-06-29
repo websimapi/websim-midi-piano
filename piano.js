@@ -4,7 +4,7 @@ import { PianoRenderer } from './piano-renderer.js';
 import { AudioEngine } from './audio-engine.js';
 
 export class Piano {
-    constructor(keyboardMapping) {
+    constructor() {
         this.currentOctave = 4;
         this.isRightShiftDown = false;
         
@@ -16,18 +16,11 @@ export class Piano {
             {
                 onNotePlay: (note) => this.playNote(note),
                 onNoteStop: (note) => this.stopNote(note)
-            },
-            keyboardMapping // Pass keyboardMapping to the renderer at construction
+            }
         );
-        this.keyboardMapping = keyboardMapping; // Also store it on piano
         
         this.initializePiano();
         this.setupKeyboardListeners();
-    }
-
-    setKeyboardMapping(keyboardMapping) {
-        this.keyboardMapping = keyboardMapping;
-        this.renderer.updateKeyboardMapping(keyboardMapping);
     }
 
     get activeKeys() {
@@ -48,7 +41,7 @@ export class Piano {
             if (e.repeat) return;
             
             // Prevent default for keys we handle to avoid browser actions (like find on '/')
-            const handledKeys = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'Tab', 'NumpadEnter', 'Numpad8', 'ShiftRight'];
+            const handledKeys = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'Tab', 'NumpadEnter', 'Numpad8'];
             if (handledKeys.includes(e.code)) {
                 e.preventDefault();
             }
