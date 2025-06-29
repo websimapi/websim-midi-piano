@@ -228,7 +228,9 @@ body {
 }
 
 .function-key {
-    opacity: 0.7;
+    background: linear-gradient(to bottom, #e8e8e8, #d8d8d8);
+    color: #888;
+    opacity: 0.9;
     cursor: default !important;
 }
 
