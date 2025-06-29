@@ -2,6 +2,7 @@ export class KeyboardConfig {
     static whiteKeys = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
     static blackKeys = ['C#', 'D#', 'F#', 'G#', 'A#'];
     
+    // Default mappings - now used as fallback
     static whiteKeyMap = {
         'KeyQ': 'C', 'KeyW': 'D', 'KeyE': 'E', 'KeyR': 'F', 'KeyT': 'G', 
         'KeyY': 'A', 'KeyU': 'B', 'KeyI': 'C', 'KeyO': 'D', 'KeyP': 'E',
@@ -17,25 +18,43 @@ export class KeyboardConfig {
     static subKeyboards = {
         left: {
             white: { 
-                'KeyZ': 'E', 'KeyX': 'F', 'KeyC': 'G', 'KeyV': 'A', 'KeyB': 'B',
-                'KeyN': 'C', 'KeyM': 'D', 'Comma': 'E', 'Period': 'F', 'Slash': 'G'
+                'ControlLeft': 'E', 'ShiftLeft': 'F', 'KeyZ': 'G', 'KeyX': 'A', 'KeyC': 'B',
+                'KeyV': 'C', 'KeyB': 'D', 'KeyN': 'E', 'KeyM': 'F', 'Comma': 'G',
+                'Period': 'A', 'Slash': 'B'
             },
             black: { 
-                'KeyS': 'F#', 'KeyD': 'G#', 'KeyG': 'A#', 
-                'KeyL': 'C#', 'Semicolon': 'D#', 'Quote': 'F#' 
+                'KeyA': 'F#', 'KeyS': 'G#', 'KeyD': 'A#', 'KeyG': 'C#', 'KeyH': 'D#',
+                'KeyK': 'F#', 'KeyL': 'G#', 'Semicolon': 'A#'
             }
         },
         right: {
             white: { 
-                'ShiftRight': 'C', 'ArrowUp': 'D', 'Numpad1': 'E', 'Numpad2': 'F', 
-                'Numpad3': 'G', 'ArrowLeft': 'A', 'ArrowDown': 'B', 'ArrowRight': 'C',
+                'ArrowUp': 'D', 'Numpad1': 'E', 'Numpad2': 'F', 'Numpad3': 'G',
+                'ArrowLeft': 'A', 'ArrowDown': 'B', 'ArrowRight': 'C',
                 'Numpad0': 'D', 'NumpadDecimal': 'E'
             },
             black: { 
-                 // No default black keys for this layout, they get assigned dynamically
+                'Numpad4': 'C#', 'Numpad5': 'D#', 'NumpadAdd': 'F#', 'NumpadSubtract': 'G#',
+                'NumpadMultiply': 'A#', 'Numpad9': 'C#', 'NumpadDivide': 'D#'
             }
         }
     };
+
+    // Updated to use current mappings
+    static getCurrentMappings(keyboardMapping) {
+        if (keyboardMapping) {
+            return keyboardMapping.getCurrentMappings();
+        }
+        // Fallback to defaults if no mapping system available
+        return {
+            main: {
+                white: KeyboardConfig.whiteKeyMap,
+                black: KeyboardConfig.blackKeyMap
+            },
+            leftSub: KeyboardConfig.subKeyboards.left,
+            rightSub: KeyboardConfig.subKeyboards.right
+        };
+    }
 
     static getMainKeyboardConfig() {
         return {

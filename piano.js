@@ -23,6 +23,11 @@ export class Piano {
         this.setupKeyboardListeners();
     }
 
+    setKeyboardMapping(keyboardMapping) {
+        this.keyboardMapping = keyboardMapping;
+        this.renderer.updateKeyboardMapping(keyboardMapping);
+    }
+
     get activeKeys() {
         return this.audioEngine.getActiveKeys();
     }

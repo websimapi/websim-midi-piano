@@ -1,9 +1,12 @@
 import { Piano } from './piano.js';
 import { MidiPlayer } from './midi-player.js';
+import { KeyboardMapping } from './keyboard-mapping.js';
 
 class App {
     constructor() {
         this.piano = new Piano();
+        this.keyboardMapping = new KeyboardMapping(this.piano);
+        this.piano.setKeyboardMapping(this.keyboardMapping);
         this.midiPlayer = new MidiPlayer(this.piano);
         
         this.setupEventListeners();
@@ -45,4 +48,3 @@ class App {
 document.addEventListener('DOMContentLoaded', () => {
     new App();
 });
-

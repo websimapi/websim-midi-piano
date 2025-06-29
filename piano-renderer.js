@@ -1,12 +1,31 @@
 import { KeyboardConfig } from './keyboard-config.js';
 
 export class PianoRenderer {
-    constructor(currentOctave, isRightShiftDown, eventCallbacks) {
+    constructor(currentOctave, isRightShiftDown, eventCallbacks, keyboardMapping = null) {
         this.currentOctave = currentOctave;
         this.isRightShiftDown = isRightShiftDown;
         this.eventCallbacks = eventCallbacks;
-        this.reversedWhiteKeyMap = KeyboardConfig.invertMap(KeyboardConfig.whiteKeyMap);
-        this.reversedBlackKeyMap = KeyboardConfig.invertMap(KeyboardConfig.blackKeyMap);
+        this.keyboardMapping = keyboardMapping;
+        this.updateReversedMaps();
+    }
+
+    updateKeyboardMapping(keyboardMapping) {
+        this.keyboardMapping = keyboardMapping;
+        this.updateReversedMaps();
+    }
+
+    updateReversedMaps() {
+        const mappings = KeyboardConfig.getCurrentMappings(this.keyboardMapping);
+        this.reversedWhiteKeyMap = KeyboardConfig.invertMap(mappings.main.white);
+        this.reversedBlackKeyMap = KeyboardConfig.invertMap(mappings.main.black);
+        this.reversedLeftSubMaps = {
+            white: KeyboardConfig.invertMap(mappings.leftSub.white),
+            black: KeyboardConfig.invertMap(mappings.leftSub.black)
+        };
+        this.reversedRightSubMaps = {
+            white: KeyboardConfig.invertMap(mappings.rightSub.white),
+            black: KeyboardConfig.invertMap(mappings.rightSub.black)
+        };
     }
 
     updateOctave(newOctave) {
@@ -64,7 +83,7 @@ export class PianoRenderer {
         whiteKey.className = 'piano-key white-key';
         whiteKey.dataset.note = noteWithOctave;
         
-        // Assign data-code for keyboard events
+        // Assign data-code for keyboard events using current mappings
         const codesForNote = this.reversedWhiteKeyMap[note] || [];
         const code = codesForNote[octave] || codesForNote[0];
         if (code) {
@@ -89,7 +108,7 @@ export class PianoRenderer {
         blackKey.className = 'piano-key black-key';
         blackKey.dataset.note = blackNoteWithOctave;
 
-        // Assign data-code for keyboard events
+        // Assign data-code for keyboard events using current mappings
         const codesForBlackNote = this.reversedBlackKeyMap[blackNote] || [];
         const blackCode = codesForBlackNote[octave] || codesForBlackNote[0];
         if (blackCode) {
@@ -116,6 +135,8 @@ export class PianoRenderer {
         let blackKeyIndex = 0;
         let startOctave = this.currentOctave - 2;
         let currentOctave = startOctave;
+
+        const mappings = KeyboardConfig.getCurrentMappings(this.keyboardMapping);
 
         for (let i = 0; i < config.whiteKeyLabels.length; i++) {
             const noteName = config.notes[i];
@@ -229,6 +250,7 @@ export class PianoRenderer {
     }
 
     renderAllKeyboards() {
+        this.updateReversedMaps(); // Ensure we have latest mappings
         this.renderMainPiano();
         this.renderLeftSubKeyboard();
         this.renderRightSubKeyboard();
