@@ -205,9 +205,9 @@ export class MidiPlayer {
         const canvasRect = this.canvas.getBoundingClientRect();
         
         return {
-            x: (keyRect.left - canvasRect.left) + 4, // Small offset for centering
-            y: this.canvas.height - 60,
-            width: keyRect.width - 8
+            x: (keyRect.left - canvasRect.left), // Remove hardcoded offset
+            y: this.canvas.height, // Target is the bottom of the canvas
+            width: keyRect.width
         };
     }
     
@@ -221,9 +221,10 @@ export class MidiPlayer {
         
         // Update and draw falling notes
         this.fallingNotes = this.fallingNotes.filter(note => {
-            // Move note down at consistent speed
-            note.y += this.noteSpeed * (1/60);
-            
+            // Calculate y position based on current time for perfect sync
+            const timeToHit = note.time - this.currentTime;
+            note.y = note.targetY - (timeToHit * this.noteSpeed);
+
             // Play note when it reaches the right time (not position)
             if (!note.played && this.currentTime >= note.time - 0.05) { // Small tolerance
                 this.piano.playNote(note.name);
