@@ -116,8 +116,10 @@ export class Piano {
                 }
                 
                 // Label with keyboard keys (or leave blank if no more labels)
-                whiteKey.textContent = whiteKeyLabels[whiteKeyLabelIndex] || '';
-                whiteKeyLabelIndex++;
+                if (whiteKeyLabelIndex < whiteKeyLabels.length) {
+                    whiteKey.textContent = whiteKeyLabels[whiteKeyLabelIndex];
+                    whiteKeyLabelIndex++;
+                }
                 
                 whiteKey.addEventListener('mousedown', () => this.playNote(noteWithOctave));
                 whiteKey.addEventListener('mouseup', () => this.stopNote(noteWithOctave));
@@ -141,8 +143,10 @@ export class Piano {
                         blackKey.dataset.code = blackCode;
                     }
                     
-                    blackKey.textContent = blackKeyLabels[blackKeyLabelIndex] || '';
-                    blackKeyLabelIndex++;
+                    if (blackKeyLabelIndex < blackKeyLabels.length) {
+                       blackKey.textContent = blackKeyLabels[blackKeyLabelIndex];
+                       blackKeyLabelIndex++;
+                    }
                     
                     blackKey.addEventListener('mousedown', () => this.playNote(blackNoteWithOctave));
                     blackKey.addEventListener('mouseup', () => this.stopNote(blackNoteWithOctave));
@@ -203,7 +207,10 @@ export class Piano {
                  
                  const blackKey = this.createKeyElement('black', blackNote, '', null); // No direct key mapping
                  // Position needs to account for the key's position
-                 const leftPosition = (i * 47) + 30; 
+                 // white key width 35px, margin 1px -> 36px total
+                 // black key width 22px
+                 // left = (i * 36) + 35 - (22 / 2) = i * 36 + 24
+                 const leftPosition = (i * 36) + 24; 
                  blackKey.style.left = `${leftPosition}px`;
                  leftPianoEl.appendChild(blackKey);
             }
@@ -257,7 +264,10 @@ export class Piano {
                 const blackNote = `${noteName}#${startOctave}`;
                 const blackKey = this.createKeyElement('black', blackNote, '', null); // No keyboard mapping for these
                 // Adjust left position to account for R-SHIFT key
-                const leftPosition = (i * 47) + 30;
+                // white key width 35px, margin 1px -> 36px total
+                // black key width 22px
+                // left = (i * 36) + 35 - (22 / 2) = i * 36 + 24
+                const leftPosition = (i * 36) + 24;
                 blackKey.style.left = `${leftPosition}px`;
                 rightPianoEl.appendChild(blackKey);
             }
