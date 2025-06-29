@@ -422,15 +422,13 @@ body {
         width: 100%;
         position: absolute;
         bottom: 0;
-        left: 0;
-        padding: inherit; 
+        left: 50%;
+        transform: translateX(-50%);
+        padding: inherit;
     }
 
     #left-sub-keyboard-container {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        padding: inherit;
+        /* Removed absolute positioning rules */
     }
 }
 
