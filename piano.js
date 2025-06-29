@@ -6,7 +6,6 @@ export class Piano {
         this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
         this.activeKeys = new Set();
         
-        this.isLeftShiftDown = false;
         this.isRightShiftDown = false;
 
         // Piano key layout
@@ -175,28 +174,15 @@ export class Piano {
     initializeLeftSubKeyboard() {
         const leftPianoEl = document.getElementById('left-sub-keyboard');
         leftPianoEl.innerHTML = '';
-
-        // Add visual shift key
-        const shiftKey = document.createElement('div');
-        shiftKey.id = 'left-shift-key';
-        shiftKey.className = 'piano-key white-key function-key';
-        if (this.isLeftShiftDown) {
-            shiftKey.classList.add('active');
-        }
-        shiftKey.textContent = 'L-SHIFT';
-        leftPianoEl.appendChild(shiftKey);
         
-        const octaveShift = this.isLeftShiftDown ? -1 : 0;
-
-        // The keys Z, X, C, V, B, N, M, ',', '.', '/' should map to notes below the main keyboard.
-        // If main 'Q' is C4, '/' should be B3, '.' should be A3, ',' should be G3, and so on.
-        const whiteKeyCodes = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'];
-        const whiteKeyLabels = ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
+        // The keys L-CTRL, L-SHIFT, Z, X, C, V, B, N, M, ',', '.', '/' should map to notes below the main keyboard.
+        const whiteKeyCodes = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'];
+        const whiteKeyLabels = ['L-CTRL', 'L-SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
         
-        // This is the correct sequence of notes ascending from Z to /.
-        // B3 is the note before C4. Counting down 10 white notes from B3 gives us G2.
-        const notes = ['G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B'];
-        let startOctave = this.currentOctave - 2 + octaveShift;
+        // This is the correct sequence of notes ascending from L-CTRL to /.
+        // If main 'Q' is C4, then '/' is B3. The sequence descends from there.
+        const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B'];
+        let startOctave = this.currentOctave - 2;
         let currentOctave = startOctave;
 
         for (let i = 0; i < whiteKeyLabels.length; i++) {
@@ -216,8 +202,8 @@ export class Piano {
                  const blackNote = `${blackNoteName}${currentOctave}`;
                  
                  const blackKey = this.createKeyElement('black', blackNote, '', null); // No direct key mapping
-                 // Position needs to account for the L-SHIFT key and the key's position
-                 const leftPosition = (i * 47) + 30 + 47; 
+                 // Position needs to account for the key's position
+                 const leftPosition = (i * 47) + 30; 
                  blackKey.style.left = `${leftPosition}px`;
                  leftPianoEl.appendChild(blackKey);
             }
@@ -308,17 +294,14 @@ export class Piano {
         document.addEventListener('keydown', (e) => {
             if (e.repeat) return;
             
-            // Handle Shift keys first
-            if (e.code === 'ShiftLeft') {
+            // Prevent default for keys we handle to avoid browser actions (like find on '/')
+            const handledKeys = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'Tab', 'NumpadEnter', 'Numpad8'];
+            if (handledKeys.includes(e.code)) {
                 e.preventDefault();
-                if (!this.isLeftShiftDown) {
-                    this.isLeftShiftDown = true;
-                    this.initializeLeftSubKeyboard();
-                }
-                return;
             }
+
+            // Handle Shift keys first
             if (e.code === 'NumpadEnter') {
-                e.preventDefault();
                 document.getElementById('numpad-enter-key')?.classList.add('active');
                 if (!this.isRightShiftDown) {
                     this.isRightShiftDown = true;
@@ -329,13 +312,11 @@ export class Piano {
 
             // Handle octave changes
             if (e.code === 'Tab') {
-                e.preventDefault();
                 this.changeOctave(-1);
                 return;
             }
             // ArrowUp is now on the right sub-keyboard, so it shouldn't change octave.
             if (e.code === 'Numpad8') { 
-                e.preventDefault();
                 this.changeOctave(1);
                 return;
             }
@@ -349,12 +330,6 @@ export class Piano {
         
         document.addEventListener('keyup', (e) => {
             // Handle Shift keys
-            if (e.code === 'ShiftLeft') {
-                e.preventDefault();
-                this.isLeftShiftDown = false;
-                this.initializeLeftSubKeyboard();
-                return;
-            }
             if (e.code === 'NumpadEnter') {
                 e.preventDefault();
                 document.getElementById('numpad-enter-key')?.classList.remove('active');
