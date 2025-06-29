@@ -73,6 +73,11 @@ export class MidiPlayer {
             cancelAnimationFrame(this.animationId);
             this.animationId = null;
         }
+
+        // Reset piano shift state on stop
+        if (this.piano) {
+            this.piano.setShiftState(false, false);
+        }
         
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -144,9 +149,12 @@ export class MidiPlayer {
         });
     }
     
-    createFallingNote(note) {
-        const keyPosition = this.getKeyPosition(note.name);
-        if (keyPosition === null) return;
+    async createFallingNote(note) {
+        const keyPosition = await this.getKeyPosition(note.name);
+        if (keyPosition === null) {
+            console.warn(`Could not find key position for note ${note.name}, it might be out of shift-range.`);
+            return;
+        }
         
         // Calculate note height based on duration
         const minHeight = 30;
@@ -173,7 +181,7 @@ export class MidiPlayer {
         this.fallingNotes.push(fallingNote);
     }
     
-    getKeyPosition(noteName) {
+    async getKeyPosition(noteName, retry = true) {
         // Extract note name and octave
         const noteMatch = noteName.match(/^([A-G]#?)(\d+)$/);
         if (!noteMatch) return null;
@@ -184,7 +192,15 @@ export class MidiPlayer {
         // Try to find a matching key in the current piano range
         let keyElement = document.querySelector(`[data-note="${noteName}"]`);
         
-        if (!keyElement) return null;
+        if (!keyElement) {
+            // If the key isn't found, it might be because a shift state just changed and the DOM
+            // hasn't updated. We'll wait one frame and try again once.
+            if (retry) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                return this.getKeyPosition(noteName, false); // call again, but don't retry indefinitely
+            }
+            return null;
+        }
         
         // Find the parent piano container to calculate relative positions correctly
         const pianoEl = keyElement.closest('.piano');
@@ -210,6 +226,9 @@ export class MidiPlayer {
         
         this.currentTime = (performance.now() - this.startTime) / 1000; // Use high-resolution timer
         
+        // Before drawing, determine required shift state and update the piano if needed
+        this.updatePianoShiftState();
+
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
@@ -233,9 +252,6 @@ export class MidiPlayer {
                 this.startKeyHitAnimation(note);
                 note.hitAnimationStarted = true;
             }
-
-            // Also manage shift key highlighting for out-of-range notes
-            this.updateShiftKeyHighlight(); // Call without noteName, it will check all active notes
 
             // Release note after duration with more generous timing tolerance
             if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
@@ -282,62 +298,63 @@ export class MidiPlayer {
             document.getElementById('stop-btn').disabled = true;
         }
     }
-    
-    updateShiftKeyHighlight() {
+
+    updatePianoShiftState() {
         if (!this.piano) return;
-    
+
         const mainOctave = this.piano.currentOctave;
-        const noteOrder = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-    
-        const getNoteValue = (noteName) => {
-            const match = noteName.match(/([A-G]#?)(\d+)/);
-            if (!match) return -1;
-            const [, note, octave] = match;
-            return parseInt(octave) * 12 + noteOrder.indexOf(note);
-        };
-    
-        // Define the note value boundaries for each keyboard section
-        const mainKeyboardStart = getNoteValue(`C${mainOctave}`); // Q key
-        const mainKeyboardEnd = getNoteValue(`B${mainOctave + 1}`); // 7/Home key
-    
-        const leftSubKeyboardStart = getNoteValue(`E${mainOctave - 1}`); // Z key
-        const leftSubKeyboardEnd = getNoteValue(`B${mainOctave - 1}`); // B key
-    
-        const rightSubKeyboardStart = getNoteValue(`C${mainOctave + 2}`); // N key
-        const rightSubKeyboardEnd = getNoteValue(`G${mainOctave + 2}`); // / key
-    
-        let needsLeftShift = false;
-        let needsRightShift = false;
-    
-        // Check all currently active notes
-        const activeNotes = this.fallingNotes.filter(n => n.played && !n.released);
         
-        for (const note of activeNotes) {
-            const noteValue = getNoteValue(note.name);
-            if (noteValue === -1) continue;
+        // Check notes that are currently playing or will be playing soon
+        const relevantNotes = this.fallingNotes.filter(n => (n.time - this.currentTime) < 1.0);
+
+        const needsLeftShift = relevantNotes.some(n => {
+            const noteOctave = parseInt(n.name.match(/\d+$/)[0]);
+            return noteOctave < mainOctave - 1;
+        });
+
+        const needsRightShift = relevantNotes.some(n => {
+            const noteOctave = parseInt(n.name.match(/\d+$/)[0]);
+            return noteOctave > mainOctave + 2;
+        });
+
+        // Update the piano's state, which will handle re-rendering if state changes
+        this.piano.setShiftState(needsLeftShift, needsRightShift);
+    }
     
-            const isOnMain = noteValue >= mainKeyboardStart && noteValue <= mainKeyboardEnd;
-            const isOnLeftSub = noteValue >= leftSubKeyboardStart && noteValue <= leftSubKeyboardEnd;
-            const isOnRightSub = noteValue >= rightSubKeyboardStart && noteValue <= rightSubKeyboardEnd;
-    
-            if (!isOnMain && !isOnLeftSub && !isOnRightSub) {
-                if (noteValue < leftSubKeyboardStart) {
-                    needsLeftShift = true;
-                } else if (noteValue > rightSubKeyboardEnd) {
-                    needsRightShift = true;
+    updateShiftKeyHighlight(noteName) {
+        if (!this.piano) return;
+
+        const noteOctave = parseInt(noteName.match(/\d+$/)[0]);
+        const mainOctave = this.piano.currentOctave;
+
+        // Determine if note falls into a range that requires shift
+        const isLeftShiftNote = noteOctave < mainOctave - 1;
+        const isRightShiftNote = noteOctave > mainOctave + 2;
+
+        const leftShiftKey = document.getElementById('left-shift-key');
+        const rightShiftKey = document.getElementById('right-shift-key');
+
+        if (leftShiftKey) {
+            if (isLeftShiftNote) {
+                leftShiftKey.classList.add('active');
+            } else {
+                // Only remove if no other note requires it
+                const needsLeftShift = this.fallingNotes.some(n => n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) < mainOctave - 1);
+                if (!needsLeftShift) {
+                    leftShiftKey.classList.remove('active');
                 }
             }
         }
-    
-        const leftShiftKey = document.getElementById('left-shift-key');
-        const rightShiftKey = document.getElementById('right-shift-key');
-    
-        if (leftShiftKey) {
-            leftShiftKey.classList.toggle('active', needsLeftShift);
-        }
         
         if (rightShiftKey) {
-            rightShiftKey.classList.toggle('active', needsRightShift);
+            if (isRightShiftNote) {
+                rightShiftKey.classList.add('active');
+            } else {
+                const needsRightShift = this.fallingNotes.some(n => n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) > mainOctave + 2);
+                 if (!needsRightShift) {
+                    rightShiftKey.classList.remove('active');
+                }
+            }
         }
     }
     

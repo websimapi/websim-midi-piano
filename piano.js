@@ -121,6 +121,20 @@ export class Piano {
         pianoElement.appendChild(octaveUpKey);
     }
 
+    setShiftState(isLeftShift, isRightShift) {
+        let changed = false;
+        if (this.isLeftShiftDown !== isLeftShift) {
+            this.isLeftShiftDown = isLeftShift;
+            this.initializeLeftSubKeyboard();
+            changed = true;
+        }
+        if (this.isRightShiftDown !== isRightShift) {
+            this.isRightShiftDown = isRightShift;
+            this.initializeRightSubKeyboard();
+            changed = true;
+        }
+    }
+
     initializeSubKeyboards() {
         // This method is now split into two for clarity
         this.initializeLeftSubKeyboard();
