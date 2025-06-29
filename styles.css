@@ -102,8 +102,9 @@ body {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    gap: 10px;
-    padding: 0 20px;
+    gap: 2px;
+    padding: 0 10px;
+    width: 100%;
 }
 
 .visualizer {
@@ -137,6 +138,8 @@ body {
     justify-content: center;
     height: fit-content; 
     border-radius: 8px; 
+    transform-origin: bottom center;
+    transition: transform 0.3s ease-in-out;
 }
 
 .sub-keyboard-container .piano {
@@ -299,6 +302,39 @@ body {
 
 .black-keys {
     color: #ff6b6b;
+}
+
+@media (max-width: 1850px) {
+    .sub-keyboard-container {
+        transform: scale(0.9);
+    }
+}
+
+@media (max-width: 1700px) {
+    .sub-keyboard-container {
+        transform: scale(0.8);
+    }
+}
+
+@media (max-width: 1550px) {
+    .sub-keyboard-container {
+        transform: scale(0.7);
+    }
+}
+
+@media (max-width: 1350px) {
+    .sub-keyboard-container {
+        transform: scale(0.6);
+    }
+    .full-keyboard-layout {
+        padding: 0 5px;
+    }
+}
+
+@media (max-width: 1200px) {
+    #left-sub-keyboard-container, #right-sub-keyboard-container {
+        display: none;
+    }
 }
 
 @media (max-width: 768px) {
