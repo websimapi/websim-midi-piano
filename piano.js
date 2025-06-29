@@ -12,15 +12,14 @@ export class Piano {
         
         // Keyboard mapping
         this.whiteKeyMap = {
-            'Tab': 'C', 'KeyQ': 'D', 'KeyW': 'E', 'KeyE': 'F', 'KeyR': 'G', 
+            'KeyQ': 'C', 'KeyW': 'D', 'KeyE': 'E', 'KeyF': 'F', 'KeyR': 'G', 
             'KeyT': 'A', 'KeyY': 'B', 'KeyU': 'C', 'KeyI': 'D', 'KeyO': 'E',
             'KeyP': 'F', 'BracketLeft': 'G', 'BracketRight': 'A', 'Backslash': 'B'
         };
         
         this.blackKeyMap = {
-            'Backquote': 'C#', 'Digit1': 'D#', 'Digit2': 'F#', 'Digit3': 'G#', 'Digit4': 'A#',
-            'Digit5': 'C#', 'Digit6': 'D#', 'Digit7': 'F#', 'Digit8': 'G#', 'Digit9': 'A#',
-            'Digit0': 'C#', 'Minus': 'D#', 'Equal': 'F#'
+            'Digit1': 'C#', 'Digit2': 'D#', 'Digit3': 'F#', 'Digit4': 'G#', 'Digit5': 'A#',
+            'Digit8': 'C#', 'Digit9': 'D#', 'Minus': 'F#', 'Equal': 'G#'
         };
         
         this.initializePiano();
@@ -42,6 +41,11 @@ export class Piano {
                 whiteKey.dataset.note = noteWithOctave;
                 whiteKey.textContent = this.getKeyboardKeyForNote(note, true);
                 
+                // Special labeling for octave controls
+                if (octave === 0 && note === 'C') {
+                    whiteKey.textContent = 'TAB';
+                }
+                
                 whiteKey.addEventListener('mousedown', () => this.playNote(noteWithOctave));
                 whiteKey.addEventListener('mouseup', () => this.stopNote(noteWithOctave));
                 whiteKey.addEventListener('mouseleave', () => this.stopNote(noteWithOctave));
@@ -58,6 +62,11 @@ export class Piano {
                     blackKey.dataset.note = blackNoteWithOctave;
                     blackKey.textContent = this.getKeyboardKeyForNote(blackNote, false);
                     
+                    // Special labeling for octave controls on last black key of second octave
+                    if (octave === 1 && blackNote === 'A#') {
+                        blackKey.textContent = 'BKSP';
+                    }
+                    
                     blackKey.addEventListener('mousedown', () => this.playNote(blackNoteWithOctave));
                     blackKey.addEventListener('mouseup', () => this.stopNote(blackNoteWithOctave));
                     blackKey.addEventListener('mouseleave', () => this.stopNote(blackNoteWithOctave));
@@ -73,6 +82,16 @@ export class Piano {
     }
     
     getKeyboardKeyForNote(note, isWhite) {
+        // Special handling for octave control keys
+        if (isWhite && note === 'C') {
+            // Check if this is the first C in the piano
+            const firstWhiteKey = document.querySelector('.white-key');
+            const currentKey = document.querySelector(`[data-note="${note}${this.currentOctave}"]`);
+            if (firstWhiteKey === currentKey) {
+                return 'TAB';
+            }
+        }
+        
         const keys = Object.keys(isWhite ? this.whiteKeyMap : this.blackKeyMap);
         const values = Object.values(isWhite ? this.whiteKeyMap : this.blackKeyMap);
         
@@ -82,7 +101,7 @@ export class Piano {
             // Convert key codes to readable format
             keyCode = keyCode.replace('Key', '').replace('Digit', '').replace('Bracket', '');
             keyCode = keyCode.replace('Left', '[').replace('Right', ']');
-            keyCode = keyCode.replace('Backquote', '~').replace('Minus', '-').replace('Equal', '=');
+            keyCode = keyCode.replace('Minus', '-').replace('Equal', '=');
             keyCode = keyCode.replace('Backslash', '\\');
             return keyCode;
         }
@@ -194,4 +213,3 @@ export class Piano {
         setTimeout(() => this.stopNote(note), duration * 1000);
     }
 }
-
