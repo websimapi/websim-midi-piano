@@ -185,7 +185,7 @@ export class Piano {
         }
     }
     
-    playNote(note, isMidiPlayback = false) {
+    playNote(note) {
         if (!this.activeKeys.has(note)) {
             // Start audio context on first user interaction
             if (Tone.context.state !== 'running') {
@@ -193,40 +193,29 @@ export class Piano {
             }
             this.activeKeys.add(note);
             this.synth.triggerAttack(note);
-            this.highlightKey(note, true, isMidiPlayback);
+            this.highlightKey(note, true);
         }
     }
     
-    stopNote(note, isMidiPlayback = false) {
+    stopNote(note) {
         if (this.activeKeys.has(note)) {
             this.activeKeys.delete(note);
             this.synth.triggerRelease(note);
-            this.highlightKey(note, false, isMidiPlayback);
+            this.highlightKey(note, false);
         }
     }
     
-    highlightKey(note, active, isMidiPlayback = false) {
+    highlightKey(note, active) {
         const keyElement = document.querySelector(`[data-note="${note}"]`);
         if (keyElement) {
-            // For MIDI playback, animation styles are handled by MidiPlayer.
-            // For manual play, we clear styles to ensure correct appearance.
-            if (!isMidiPlayback) {
-                keyElement.style.background = ''; 
-                keyElement.style.transition = '';
-                keyElement.style.backgroundSize = '';
-                keyElement.style.backgroundPosition = '';
-            }
+            // Clear any existing fill animation styles
+            keyElement.style.background = ''; 
+            keyElement.style.transition = '';
 
             if (active) {
-                const activeClass = isMidiPlayback ? 'midi-active' : 'active';
-                keyElement.classList.add(activeClass);
+                keyElement.classList.add('active');
             } else {
-                keyElement.classList.remove('active', 'midi-active');
-                // Clean up styles on release regardless of play type
-                keyElement.style.background = ''; 
-                keyElement.style.transition = '';
-                keyElement.style.backgroundSize = '';
-                keyElement.style.backgroundPosition = '';
+                keyElement.classList.remove('active');
             }
         }
     }

@@ -79,7 +79,7 @@ export class MidiPlayer {
         
         // Stop all playing notes
         for (const note of this.piano.activeKeys) {
-            this.piano.stopNote(note, true); // Pass isMidiPlayback=true
+            this.piano.stopNote(note);
         }
     }
     
@@ -234,7 +234,7 @@ export class MidiPlayer {
 
             // Play note when it reaches the right time (not position)
             if (!note.played && this.currentTime >= note.time - 0.05) { // Small tolerance
-                this.piano.playNote(note.name, true); // Pass isMidiPlayback=true
+                this.piano.playNote(note.name);
                 note.played = true;
                 this.activeNotesByFallingNote.set(note.id, note.name);
             }
@@ -248,7 +248,7 @@ export class MidiPlayer {
             // Release note after duration with more generous timing tolerance
             if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
                 if (this.activeNotesByFallingNote.has(note.id)) {
-                    this.piano.stopNote(note.name, true); // Pass isMidiPlayback=true
+                    this.piano.stopNote(note.name);
                     this.activeNotesByFallingNote.delete(note.id);
                 }
                 note.released = true;
@@ -264,7 +264,7 @@ export class MidiPlayer {
             
             // Clean up tracking if note is being removed
             if (!shouldKeep && this.activeNotesByFallingNote.has(note.id)) {
-                this.piano.stopNote(note.name, true); // Pass isMidiPlayback=true
+                this.piano.stopNote(note.name);
                 this.activeNotesByFallingNote.delete(note.id);
             }
             
@@ -298,7 +298,7 @@ export class MidiPlayer {
         for (const [noteId, noteName] of this.activeNotesByFallingNote.entries()) {
             // If the falling note no longer exists, clean up its tracking
             if (!currentFallingNoteIds.has(noteId)) {
-                this.piano.stopNote(noteName, true); // Pass isMidiPlayback=true
+                this.piano.stopNote(noteName);
                 this.activeNotesByFallingNote.delete(noteId);
             }
         }
@@ -308,7 +308,7 @@ export class MidiPlayer {
             if (note.played && !note.released && 
                 this.currentTime > note.time + note.duration + 0.5) { // Grace period
                 if (this.activeNotesByFallingNote.has(note.id)) {
-                    this.piano.stopNote(note.name, true); // Pass isMidiPlayback=true
+                    this.piano.stopNote(note.name);
                     this.activeNotesByFallingNote.delete(note.id);
                 }
                 note.released = true;
@@ -320,28 +320,23 @@ export class MidiPlayer {
         const keyElement = document.querySelector(`[data-note="${note.name}"]`);
         if (!keyElement) return;
 
-        // Ensure key is visually active
-        keyElement.classList.add('active');
-
-        // Determine fill color based on key type
-        const gradientColor = note.isBlack 
-            ? 'linear-gradient(to bottom, #ff6b6b, #ee5a52)' 
+        // Determine gradient fill based on key type
+        const gradient = note.isBlack
+            ? 'linear-gradient(to bottom, #ff6b6b, #ee5a52)'
             : 'linear-gradient(to bottom, #4ecdc4, #44a08d)';
-
-        // Setup for the wipe animation from top to bottom
-        // We create a large gradient and move its position.
-        // The gradient goes from the active color to transparent.
-        keyElement.style.background = `linear-gradient(to bottom, ${gradientColor} 50%, transparent 50%)`;
-        keyElement.style.backgroundSize = '100% 200%';
-        keyElement.style.backgroundPosition = '0% 0%'; // Start with top half visible (fully transparent)
         
-        // This forces a reflow, making the transition work reliably
-        void keyElement.offsetWidth; 
-
-        // Apply the transition for the wipe effect
-        // The animation will move the background up, revealing the color from top to bottom.
-        keyElement.style.transition = `background-position ${note.duration}s linear`;
-        keyElement.style.backgroundPosition = '0% 100%'; // End with bottom half visible (fully colored)
+        // Set up gradient as background image, starting with zero height
+        keyElement.style.backgroundImage = gradient;
+        keyElement.style.backgroundRepeat = 'no-repeat';
+        keyElement.style.backgroundPosition = 'top center';
+        keyElement.style.backgroundSize = '100% 0%';
+        
+        // Force reflow for reliable transition
+        void keyElement.offsetWidth;
+        
+        // Animate the background-size to fill height over note duration
+        keyElement.style.transition = `background-size ${note.duration}s linear`;
+        keyElement.style.backgroundSize = '100% 100%';
     }
     
     drawFallingNote(note) {
