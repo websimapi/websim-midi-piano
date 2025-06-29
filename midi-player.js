@@ -228,7 +228,7 @@ export class MidiPlayer {
             note.y = note.targetY - (timeToHit * this.noteSpeed);
 
             // Play note when it reaches the right time (not position)
-            if (!note.played && this.currentTime >= note.time - 0.05) { // Small tolerance
+            if (!note.played && this.currentTime >= note.time - 0.05) {
                 this.piano.playNote(note.name);
                 note.played = true;
                 this.activeNotesByFallingNote.set(note.id, note.name);
@@ -242,6 +242,13 @@ export class MidiPlayer {
 
             // Release note after duration with more generous timing tolerance
             if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
+                // Force the gradient to complete filling at release
+                const pos = this.getKeyPosition(note.name);
+                if (pos) {
+                    const keyEl = pos.keyElement;
+                    keyEl.style.transition = 'none';
+                    keyEl.style.backgroundSize = '100% 100%';
+                }
                 if (this.activeNotesByFallingNote.has(note.id)) {
                     this.piano.stopNote(note.name);
                     this.activeNotesByFallingNote.delete(note.id);
