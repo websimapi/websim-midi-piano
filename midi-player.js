@@ -16,18 +16,21 @@ export class MidiPlayer {
         this.ctx = this.canvas.getContext('2d');
         this.noteSpeed = 80; // pixels per second
         this.lookaheadTime = 5; // seconds to look ahead for notes
-        this.fallTime = 3; // seconds for notes to fall from top to piano
+        this.fallTime = 5; // seconds for notes to fall from top to piano
         this.lastScheduleTime = 0; // Track last time we scheduled notes
+        this.hitLineY = 0;
         
         this.setupCanvas();
     }
     
     setupCanvas() {
+        const pianoContainer = document.querySelector('.piano-container');
         // Resize canvas to fit container
         const resizeCanvas = () => {
-            const rect = this.canvas.getBoundingClientRect();
+            const rect = this.canvas.parentElement.getBoundingClientRect();
             this.canvas.width = rect.width;
             this.canvas.height = rect.height;
+            this.hitLineY = this.canvas.height - pianoContainer.offsetHeight;
         };
         
         resizeCanvas();
@@ -150,18 +153,14 @@ export class MidiPlayer {
         const maxHeight = 100;
         const durationHeight = Math.min(maxHeight, Math.max(minHeight, note.duration * 40));
         
-        // Calculate starting Y position for precise timing
-        const timeUntilPlay = note.time - this.currentTime;
-        const startY = -timeUntilPlay * this.noteSpeed;
-        
         const fallingNote = {
             id: this.nextNoteId++, // Add unique ID
             name: note.name,
             x: keyPosition.x,
-            y: startY,
+            y: 0, // Will be calculated in animate()
             width: keyPosition.width * 0.9, // Slightly smaller for better visual
             height: durationHeight,
-            targetY: keyPosition.y,
+            targetY: this.hitLineY - durationHeight, // Target for the top of the note
             time: note.time,
             duration: note.duration,
             velocity: note.velocity,
@@ -206,7 +205,6 @@ export class MidiPlayer {
         
         return {
             x: (keyRect.left - canvasRect.left), // Remove hardcoded offset
-            y: this.canvas.height, // Target is the bottom of the canvas
             width: keyRect.width
         };
     }
@@ -223,6 +221,8 @@ export class MidiPlayer {
         this.fallingNotes = this.fallingNotes.filter(note => {
             // Calculate y position based on current time for perfect sync
             const timeToHit = note.time - this.currentTime;
+            
+            // Note's bottom should hit the line, so its top is at targetY
             note.y = note.targetY - (timeToHit * this.noteSpeed);
 
             // Play note when it reaches the right time (not position)

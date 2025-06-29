@@ -94,6 +94,11 @@ export class Piano {
         octaveUpKey.className = 'piano-key white-key function-key';
         octaveUpKey.textContent = '8/Up';
         pianoElement.appendChild(octaveUpKey);
+        
+        // After rendering, notify the app if a listener is set up
+        if (this.onPianoRendered) {
+            this.onPianoRendered();
+        }
     }
     
     getKeyboardKeyForNote(note, isWhite) {
@@ -182,6 +187,10 @@ export class Piano {
     
     playNote(note) {
         if (!this.activeKeys.has(note)) {
+            // Start audio context on first user interaction
+            if (Tone.context.state !== 'running') {
+                Tone.context.resume();
+            }
             this.activeKeys.add(note);
             this.synth.triggerAttack(note);
             this.highlightKey(note, true);
