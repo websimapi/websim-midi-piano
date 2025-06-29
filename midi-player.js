@@ -56,8 +56,13 @@ export class MidiPlayer {
         // Resume from pause
         if (this.pausedTime != null) {
             this.isPlaying = true;
+            // Resume audio context to continue sound
             if (Tone.context.state !== 'running') {
-                Tone.context.resume();
+                if (typeof Tone.context.resume === 'function') {
+                    Tone.context.resume();
+                } else if (Tone.context.rawContext && typeof Tone.context.rawContext.resume === 'function') {
+                    Tone.context.rawContext.resume();
+                }
             }
             this.startTime = performance.now() - this.pausedTime * 1000;
             this.animate();
@@ -88,7 +93,12 @@ export class MidiPlayer {
         }
         // Suspend audio context to pause sound
         if (Tone.context.state === 'running') {
-            Tone.context.suspend();
+            // Use underlying AudioContext if Tone.Context doesn't implement suspend
+            if (typeof Tone.context.suspend === 'function') {
+                Tone.context.suspend();
+            } else if (Tone.context.rawContext && typeof Tone.context.rawContext.suspend === 'function') {
+                Tone.context.rawContext.suspend();
+            }
         }
     }
     
