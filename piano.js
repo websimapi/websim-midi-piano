@@ -207,20 +207,15 @@ export class Piano {
     
     highlightKey(note, active) {
         const keyElement = document.querySelector(`[data-note="${note}"]`);
-        if (!keyElement) return;
-
-        if (active) {
-            // Clear any inline gradient or transition before applying active state
-            keyElement.style.backgroundImage = '';
+        if (keyElement) {
+            // Clear any existing fill animation styles
+            keyElement.style.background = ''; 
             keyElement.style.transition = '';
-            keyElement.classList.add('active');
-        } else {
-            keyElement.classList.remove('active');
-            // Preserve ongoing gradient animations; only clear if none present
-            const bgImage = keyElement.style.backgroundImage;
-            if (!bgImage || bgImage === 'none') {
-                keyElement.style.backgroundImage = '';
-                keyElement.style.transition = '';
+
+            if (active) {
+                keyElement.classList.add('active');
+            } else {
+                keyElement.classList.remove('active');
             }
         }
     }
