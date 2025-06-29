@@ -292,12 +292,10 @@ export class MidiPlayer {
                 }
                 note.released = true;
             }
-            
-            // Draw note only if it hasn't started the hit animation
-            if (!note.hitAnimationStarted) {
-                this.drawFallingNote(note);
-            }
-            
+
+            // Draw note (always) so it passes under the piano keys
+            this.drawFallingNote(note);
+
             // Remove note if it's far below the screen
             const shouldKeep = note.y < this.canvas.height + 50;
             
