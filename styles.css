@@ -97,6 +97,7 @@ body {
     align-items: flex-end;
     justify-content: center;
     gap: 10px;
+    padding: 0 20px;
 }
 
 .visualizer {
@@ -128,8 +129,8 @@ body {
     padding: 10px;
     display: flex;
     justify-content: center;
-    z-index: 1;
     height: fit-content; /* Adjust height to content */
+    border-radius: 8px; /* Add some rounding to match other elements */
 }
 
 .sub-keyboard-container .piano {
@@ -162,17 +163,18 @@ body {
 }
 
 .piano-container {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    padding: 0; /* Was 20px, sub-keyboard has padding now */
+    position: relative;
+    padding: 0;
     display: flex;
     justify-content: center;
-    z-index: 1;
 }
 
 #main-piano-container {
+     position: absolute;
+     bottom: 0;
+     left: 0;
+     width: 100%;
+     z-index: 1;
      background: rgba(0, 0, 0, 0.5);
      padding: 20px;
 }
