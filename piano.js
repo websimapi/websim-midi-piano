@@ -45,11 +45,6 @@ export class Piano {
         document.addEventListener('keydown', (e) => {
             if (e.repeat) return;
             
-            // Check if we're in remapping mode and let keyboard mapping handle it
-            if (this.keyboardMapping && this.keyboardMapping.isRemapping) {
-                return; // Let keyboard mapping handle the event
-            }
-            
             // Prevent default for keys we handle to avoid browser actions (like find on '/')
             const handledKeys = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'Tab', 'NumpadEnter', 'Numpad8'];
             if (handledKeys.includes(e.code)) {
@@ -85,11 +80,6 @@ export class Piano {
         });
         
         document.addEventListener('keyup', (e) => {
-            // Check if we're in remapping mode and let keyboard mapping handle it
-            if (this.keyboardMapping && this.keyboardMapping.isRemapping) {
-                return; // Let keyboard mapping handle the event
-            }
-            
             // Handle Shift keys
             if (e.code === 'NumpadEnter') {
                 e.preventDefault();

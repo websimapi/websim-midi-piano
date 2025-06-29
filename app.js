@@ -5,9 +5,9 @@ import { KeyboardMapping } from './keyboard-mapping.js';
 class App {
     constructor() {
         this.piano = new Piano();
-        this.keyboardMapping = new KeyboardMapping(this.piano);
-        this.piano.setKeyboardMapping(this.keyboardMapping);
         this.midiPlayer = new MidiPlayer(this.piano);
+        this.keyboardMapping = new KeyboardMapping(this.piano, this.midiPlayer);
+        this.piano.setKeyboardMapping(this.keyboardMapping);
         
         this.setupEventListeners();
     }

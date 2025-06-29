@@ -1,6 +1,7 @@
 export class KeyboardMapping {
-    constructor(piano) {
+    constructor(piano, midiPlayer = null) {
         this.piano = piano;
+        this.midiPlayer = midiPlayer;
         this.defaultMappings = this.getDefaultMappings();
         this.currentMappings = this.loadMappings();
         this.isRemapping = false;
@@ -92,6 +93,18 @@ export class KeyboardMapping {
     }
 
     startRemapping(keyboard, keyType, keyCode) {
+        // Stop MIDI playback when starting to remap keys
+        if (this.midiPlayer && this.midiPlayer.isPlaying) {
+            this.midiPlayer.stop();
+            // Re-enable play button
+            const playBtn = document.getElementById('play-btn');
+            const stopBtn = document.getElementById('stop-btn');
+            if (playBtn && stopBtn) {
+                playBtn.disabled = this.midiPlayer.midiData === null;
+                stopBtn.disabled = true;
+            }
+        }
+
         this.isRemapping = true;
         this.pendingRemapKey = { keyboard, keyType, keyCode };
         
@@ -125,7 +138,6 @@ export class KeyboardMapping {
         if (!this.isRemapping || !this.pendingRemapKey) return;
         
         event.preventDefault();
-        event.stopImmediatePropagation(); // Prevent other listeners from handling this
         
         if (event.code === 'Escape') {
             this.cancelRemapping();
@@ -189,19 +201,11 @@ export class KeyboardMapping {
     }
 
     setupEventListeners() {
-        // Use capture phase to handle remapping before piano handles normal key events
         document.addEventListener('keydown', (e) => {
             if (this.isRemapping) {
                 this.handleRemapKeyPress(e);
             }
-        }, true); // Use capture phase
-        
-        document.addEventListener('keyup', (e) => {
-            if (this.isRemapping) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-            }
-        }, true); // Use capture phase
+        });
     }
 
     renderMappingUI() {
@@ -218,8 +222,8 @@ export class KeyboardMapping {
                 <button id="reset-mappings" class="reset-btn">Reset to Defaults</button>
             </div>
             <div class="mapping-sections">
-                ${this.renderKeyboardSection('main', 'Main Piano')}
                 ${this.renderKeyboardSection('leftSub', 'Left Sub-Keyboard')}
+                ${this.renderKeyboardSection('main', 'Main Piano')}
                 ${this.renderKeyboardSection('rightSub', 'Right Sub-Keyboard')}
             </div>
             <p class="mapping-hint">Click any key mapping to reassign it</p>
