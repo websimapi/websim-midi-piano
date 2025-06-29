@@ -68,6 +68,10 @@ export class KeyboardMapping {
     resetToDefaults() {
         this.currentMappings = JSON.parse(JSON.stringify(this.defaultMappings));
         this.saveMappings();
+        
+        // Update piano with reset mappings before re-rendering
+        this.piano.setKeyboardMapping(this);
+        
         this.renderMappingUI();
         this.piano.renderer.renderAllKeyboards();
     }
@@ -163,6 +167,10 @@ export class KeyboardMapping {
         
         this.saveMappings();
         this.cancelRemapping();
+        
+        // Update piano with new mappings before re-rendering
+        this.piano.setKeyboardMapping(this);
+        
         this.renderMappingUI();
         this.piano.renderer.renderAllKeyboards();
     }
