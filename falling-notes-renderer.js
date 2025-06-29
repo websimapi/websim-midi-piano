@@ -1,0 +1,140 @@
+export class FallingNotesRenderer {
+    constructor(canvasManager) {
+        this.canvasManager = canvasManager;
+        this.fallingNotes = [];
+        this.scheduledNotes = new Set();
+        this.nextNoteId = 0;
+        this.noteSpeed = 80;
+        this.fallTime = 5;
+    }
+    
+    createFallingNote(note) {
+        const keyPosition = this.getKeyPosition(note.name);
+        if (keyPosition === null) return;
+        
+        // Calculate note height based on duration
+        const minHeight = 30;
+        const maxHeight = 100;
+        const durationHeight = Math.min(maxHeight, Math.max(minHeight, note.duration * 40));
+        
+        const fallingNote = {
+            id: this.nextNoteId++,
+            name: note.name,
+            x: keyPosition.x,
+            y: 0,
+            width: keyPosition.width * 0.9,
+            height: durationHeight,
+            targetY: keyPosition.hitLineY - durationHeight,
+            time: note.time,
+            duration: note.duration,
+            velocity: note.velocity,
+            isBlack: note.name.includes('#'),
+            played: false,
+            released: false,
+            hitAnimationStarted: false
+        };
+        
+        this.fallingNotes.push(fallingNote);
+    }
+    
+    getKeyPosition(noteName) {
+        // Extract note name and octave
+        const noteMatch = noteName.match(/^([A-G]#?)(\d+)$/);
+        if (!noteMatch) return null;
+        
+        // Try to find a matching key in the current piano range
+        let keyElement = document.querySelector(`[data-note="${noteName}"]`);
+        
+        if (!keyElement) return null;
+        
+        // Find the parent piano container to calculate relative positions correctly
+        const pianoContainer = keyElement.closest('.piano-container');
+        if (!pianoContainer) return null;
+
+        const pianoContainerRect = pianoContainer.getBoundingClientRect();
+        const keyRect = keyElement.getBoundingClientRect();
+        const canvasRect = this.canvasManager.getCanvasRect();
+
+        const hitLineY = this.canvasManager.canvas.height - pianoContainerRect.height;
+        
+        const pianoContainerXInCanvas = pianoContainerRect.left - canvasRect.left;
+        const keyXInPiano = keyRect.left - pianoContainerRect.left;
+
+        return {
+            x: pianoContainerXInCanvas + keyXInPiano,
+            width: keyRect.width,
+            hitLineY: hitLineY,
+        };
+    }
+    
+    drawFallingNote(note) {
+        const ctx = this.canvasManager.ctx;
+        ctx.save();
+        
+        // Calculate opacity based on whether note is active
+        let alpha = 0.8;
+        if (note.played && !note.released) {
+            alpha = 1.0;
+        } else if (note.released) {
+            alpha = 0.4;
+        }
+        
+        // Set colors with alpha
+        if (note.isBlack) {
+            ctx.fillStyle = `rgba(255, 107, 107, ${alpha})`;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        } else {
+            ctx.fillStyle = `rgba(78, 205, 196, ${alpha})`;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        }
+        
+        ctx.lineWidth = 2;
+        
+        // Draw note rectangle
+        ctx.fillRect(note.x, note.y, note.width, note.height);
+        ctx.strokeRect(note.x, note.y, note.width, note.height);
+        
+        // Add note name text
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.font = '10px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(note.name, note.x + note.width / 2, note.y + 15);
+        
+        ctx.restore();
+    }
+    
+    updateFallingNotes(currentTime) {
+        this.fallingNotes = this.fallingNotes.filter(note => {
+            if (note.released) {
+                return false;
+            }
+            
+            // Calculate y position based on current time
+            const timeToHit = note.time - currentTime;
+            note.y = note.targetY - (timeToHit * this.noteSpeed);
+            
+            // Draw note
+            this.drawFallingNote(note);
+            
+            // Remove note if it's far below the screen
+            const shouldKeep = note.y < this.canvasManager.canvas.height + 50;
+            
+            return shouldKeep;
+        });
+    }
+    
+    reset() {
+        this.fallingNotes = [];
+        this.scheduledNotes.clear();
+    }
+    
+    scheduleNote(note, currentTime) {
+        const noteKey = `${note.name}-${note.time}`;
+        const timeTillNote = note.time - currentTime;
+        
+        if (timeTillNote <= this.fallTime && timeTillNote > -0.1 && !this.scheduledNotes.has(noteKey)) {
+            this.createFallingNote(note);
+            this.scheduledNotes.add(noteKey);
+        }
+    }
+}

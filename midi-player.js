@@ -1,47 +1,61 @@
+import { Midi } from 'tone';
 import * as Tone from 'tonejs';
-import { NoteScheduler } from './note-scheduler.js';
-import { NoteVisualizer } from './note-visualizer.js';
+import { MidiLoader } from './midi-loader.js';
+import { CanvasManager } from './canvas-manager.js';
+import { FallingNotesRenderer } from './falling-notes-renderer.js';
+import { KeyHitAnimator } from './key-hit-animator.js';
 
 export class MidiPlayer {
-    constructor(piano, midiData) {
+    constructor(piano) {
         this.piano = piano;
-        this.midiData = midiData;
-        
         this.isPlaying = false;
         this.currentTime = 0;
         this.startTime = 0;
-        this.pausedTime = null;
         this.animationId = null;
+        this.activeNotesByFallingNote = new Map();
+        this.lookaheadTime = 5;
+        this.lastScheduleTime = 0;
+        this.pausedTime = null;
 
-        this.fallingNotes = [];
-        this.activeNotesByFallingNote = new Map(); // Track which falling notes are actively playing
-
-        const canvas = document.getElementById('falling-keys');
-        this.visualizer = new NoteVisualizer(canvas, this.piano);
-        this.scheduler = new NoteScheduler(this.midiData, this.visualizer.fallTime);
+        this.midiLoader = new MidiLoader();
+        this.canvasManager = new CanvasManager();
+        this.fallingNotesRenderer = new FallingNotesRenderer(this.canvasManager);
+        this.keyHitAnimator = new KeyHitAnimator();
     }
-    
-    play() {
-        if (!this.midiData || this.isPlaying) return;
 
-        this.isPlaying = true;
-        
-        if (this.pausedTime !== null) { // Resuming from pause
+    async loadMidi(file) {
+        return await this.midiLoader.loadMidi(file);
+    }
+
+    play() {
+        if (!this.midiLoader.midiData) return;
+        if (this.isPlaying) return;
+
+        if (this.pausedTime !== null) {
+            this.isPlaying = true;
             if (Tone.context.state !== 'running') {
-                 Tone.context.resume();
+                if (typeof Tone.context.resume === 'function') {
+                    Tone.context.resume();
+                } else if (Tone.context.rawContext && typeof Tone.context.rawContext.resume === 'function') {
+                    Tone.context.rawContext.resume();
+                }
             }
             this.startTime = performance.now() - this.pausedTime * 1000;
-            this.visualizer.resumeCSSHitAnimations();
-        } else { // Starting fresh
-            this.resetPlayback();
-            const initialNotes = this.scheduler.getNotesToCreate(this.currentTime);
-            initialNotes.forEach(note => this.createFallingNote(note));
+            this.keyHitAnimator.resumeCSSHitAnimations();
+            this.animate();
+        } else {
+            this.isPlaying = true;
+            this.pausedTime = null;
+            this.startTime = performance.now();
+            this.currentTime = 0;
+            this.fallingNotesRenderer.reset();
+            this.activeNotesByFallingNote.clear();
+            this.lastScheduleTime = 0;
+            this.scheduleInitialNotes();
+            this.animate();
         }
-
-        this.pausedTime = null;
-        this.animate();
     }
-    
+
     pause() {
         if (!this.isPlaying) return;
         this.isPlaying = false;
@@ -52,70 +66,85 @@ export class MidiPlayer {
             this.animationId = null;
         }
 
-        this.visualizer.pauseCSSHitAnimations();
+        this.keyHitAnimator.pauseCSSHitAnimations();
+
         if (Tone.context.state === 'running') {
-            Tone.context.suspend();
+            if (typeof Tone.context.suspend === 'function') {
+                Tone.context.suspend();
+            } else if (Tone.context.rawContext && typeof Tone.context.rawContext.suspend === 'function') {
+                Tone.context.rawContext.suspend();
+            }
         }
     }
-    
+
     stop() {
         this.isPlaying = false;
+        this.pausedTime = null;
+        this.currentTime = 0;
+        this.fallingNotesRenderer.reset();
+        this.activeNotesByFallingNote.clear();
+
         if (this.animationId) {
             cancelAnimationFrame(this.animationId);
             this.animationId = null;
         }
 
-        this.visualizer.clearCanvas();
-        
-        // Stop all playing notes
+        this.canvasManager.clear();
+
         for (const note of this.piano.activeKeys) {
             this.piano.stopNote(note);
         }
-        
-        this.resetPlayback();
     }
 
-    resetPlayback() {
-        this.pausedTime = null;
-        this.currentTime = 0;
-        this.startTime = performance.now();
-        this.fallingNotes = [];
-        this.activeNotesByFallingNote.clear();
-        this.scheduler.reset();
+    scheduleInitialNotes() {
+        const allNotes = this.midiLoader.getAllNotes();
+
+        allNotes.forEach(note => {
+            if (note.time <= this.fallingNotesRenderer.fallTime) {
+                this.fallingNotesRenderer.createFallingNote(note);
+                this.fallingNotesRenderer.scheduledNotes.add(`${note.name}-${note.time}`);
+            }
+        });
     }
 
-    createFallingNote(noteData) {
-        const fallingNote = this.visualizer.createFallingNote(noteData);
-        if (fallingNote) {
-            this.fallingNotes.push(fallingNote);
-        }
+    scheduleNotes() {
+        if (this.currentTime - this.lastScheduleTime < 0.1) return;
+        this.lastScheduleTime = this.currentTime;
+
+        const allNotes = this.midiLoader.getAllNotes();
+        allNotes.forEach(note => {
+            this.fallingNotesRenderer.scheduleNote(note, this.currentTime);
+        });
     }
-    
+
     animate() {
         if (!this.isPlaying) return;
-        
+
         this.currentTime = (performance.now() - this.startTime) / 1000;
-        
-        this.visualizer.drawFallingNotes(this.fallingNotes, this.currentTime);
 
-        // Update and filter notes
-        this.fallingNotes = this.fallingNotes.filter(note => {
-            if (note.released) return false;
+        this.canvasManager.clear();
 
-            // Play note when it's time
+        this.fallingNotesRenderer.fallingNotes = this.fallingNotesRenderer.fallingNotes.filter(note => {
+            if (note.released) {
+                return false;
+            }
+
+            const timeToHit = note.time - this.currentTime;
+            note.y = note.targetY - (timeToHit * this.fallingNotesRenderer.noteSpeed);
+
             if (!note.played && this.currentTime >= note.time - 0.05) {
                 this.piano.playNote(note.name);
                 note.played = true;
                 this.activeNotesByFallingNote.set(note.id, note.name);
-                if (!note.hitAnimationStarted) {
-                    this.visualizer.startKeyHitAnimation(note);
-                    note.hitAnimationStarted = true;
-                }
             }
 
-            this.visualizer.updateShiftKeyHighlight(note, this.fallingNotes);
+            if (note.played && !note.hitAnimationStarted) {
+                this.keyHitAnimator.startKeyHitAnimation(note);
+                note.hitAnimationStarted = true;
+            }
 
-            // Release note after its duration
+            this.updateShiftKeyHighlight(note.name);
+
             if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
                 if (this.activeNotesByFallingNote.has(note.id)) {
                     this.piano.stopNote(note.name);
@@ -123,46 +152,79 @@ export class MidiPlayer {
                 }
                 note.released = true;
             }
-            
-            // Remove note if it's far below the screen
-            const shouldKeep = note.y < this.visualizer.canvas.height + 50;
+
+            this.fallingNotesRenderer.drawFallingNote(note);
+
+            const shouldKeep = note.y < this.canvasManager.canvas.height + 50;
             if (!shouldKeep && this.activeNotesByFallingNote.has(note.id)) {
                 this.piano.stopNote(note.name);
                 this.activeNotesByFallingNote.delete(note.id);
             }
-            
+
             return shouldKeep;
         });
-        
+
         if (this.animationId % 30 === 0) {
             this.cleanupStuckNotes();
         }
-        
-        // Schedule new notes to fall
-        const newNotes = this.scheduler.getNotesToCreate(this.currentTime);
-        newNotes.forEach(note => this.createFallingNote(note));
-        
+
+        this.scheduleNotes();
+
         this.animationId = requestAnimationFrame(() => this.animate());
-        
-        // Check for song completion
-        if (this.midiData && this.currentTime > this.midiData.duration + 2) {
+
+        if (this.midiLoader.midiData && this.currentTime > this.midiLoader.getDuration() + 1) {
             this.stop();
-            document.getElementById('play-btn').disabled = false;
+            document.getElementById('play-btn').disabled = this.midiLoader.midiData === null;
             document.getElementById('stop-btn').disabled = true;
-            document.getElementById('play-btn').textContent = 'Play';
         }
     }
-    
+
+    updateShiftKeyHighlight(noteName) {
+        if (!this.piano) return;
+
+        const noteOctave = parseInt(noteName.match(/\d+$/)[0]);
+        const mainOctave = this.piano.currentOctave;
+
+        const isLeftShiftNote = noteOctave < mainOctave - 1;
+        const isRightShiftNote = noteOctave > mainOctave + 2;
+
+        const leftShiftKey = document.getElementById('left-shift-key');
+        const rightShiftKey = document.getElementById('right-shift-key');
+
+        if (leftShiftKey) {
+            if (isLeftShiftNote) {
+                leftShiftKey.classList.add('active');
+            } else {
+                const needsLeftShift = this.fallingNotesRenderer.fallingNotes.some(n => n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) < mainOctave - 1);
+                if (!needsLeftShift) {
+                    leftShiftKey.classList.remove('active');
+                }
+            }
+        }
+
+        if (rightShiftKey) {
+            if (isRightShiftNote) {
+                rightShiftKey.classList.add('active');
+            } else {
+                const needsRightShift = this.fallingNotesRenderer.fallingNotes.some(n => n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) > mainOctave + 2);
+                if (!needsRightShift) {
+                    rightShiftKey.classList.remove('active');
+                }
+            }
+        }
+    }
+
     cleanupStuckNotes() {
-        const currentFallingNoteIds = new Set(this.fallingNotes.map(note => note.id));
+        const currentFallingNoteIds = new Set(this.fallingNotesRenderer.fallingNotes.map(note => note.id));
+
         for (const [noteId, noteName] of this.activeNotesByFallingNote.entries()) {
             if (!currentFallingNoteIds.has(noteId)) {
                 this.piano.stopNote(noteName);
                 this.activeNotesByFallingNote.delete(noteId);
             }
         }
-        
-        this.fallingNotes.forEach(note => {
+
+        this.fallingNotesRenderer.fallingNotes.forEach(note => {
             if (note.played && !note.released && this.currentTime > note.time + note.duration + 0.5) {
                 if (this.activeNotesByFallingNote.has(note.id)) {
                     this.piano.stopNote(note.name);
