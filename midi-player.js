@@ -10,6 +10,8 @@ export class MidiPlayer {
         this.animationId = null;
         this.fallingNotes = [];
         this.scheduledNotes = new Set(); // Track scheduled notes to avoid duplicates
+        this.activeNotesByFallingNote = new Map(); // Track which falling notes are actively playing
+        this.nextNoteId = 0; // Unique ID counter for falling notes
         this.canvas = document.getElementById('falling-keys');
         this.ctx = this.canvas.getContext('2d');
         this.noteSpeed = 80; // pixels per second
@@ -62,7 +64,7 @@ export class MidiPlayer {
         this.isPlaying = false;
         this.currentTime = 0;
         this.fallingNotes = [];
-        this.scheduledNotes.clear();
+        this.activeNotesByFallingNote.clear();
         
         if (this.animationId) {
             cancelAnimationFrame(this.animationId);
@@ -72,8 +74,10 @@ export class MidiPlayer {
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
-        // Stop all playing notes using the improved method
-        this.piano.stopAllNotes();
+        // Stop all playing notes
+        for (const note of this.piano.activeKeys) {
+            this.piano.stopNote(note);
+        }
     }
     
     scheduleInitialNotes() {
@@ -151,6 +155,7 @@ export class MidiPlayer {
         const startY = -timeUntilPlay * this.noteSpeed;
         
         const fallingNote = {
+            id: this.nextNoteId++, // Add unique ID
             name: note.name,
             x: keyPosition.x,
             y: startY,
@@ -223,11 +228,15 @@ export class MidiPlayer {
             if (!note.played && this.currentTime >= note.time - 0.05) { // Small tolerance
                 this.piano.playNote(note.name);
                 note.played = true;
+                this.activeNotesByFallingNote.set(note.id, note.name);
             }
             
-            // Release note after duration with better timing
-            if (note.played && !note.released && this.currentTime >= note.time + note.duration + 0.05) {
-                this.piano.stopNote(note.name);
+            // Release note after duration with more generous timing tolerance
+            if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
+                if (this.activeNotesByFallingNote.has(note.id)) {
+                    this.piano.stopNote(note.name);
+                    this.activeNotesByFallingNote.delete(note.id);
+                }
                 note.released = true;
             }
             
@@ -235,8 +244,21 @@ export class MidiPlayer {
             this.drawFallingNote(note);
             
             // Remove note if it's far below the screen
-            return note.y < this.canvas.height + 50;
+            const shouldKeep = note.y < this.canvas.height + 50;
+            
+            // Clean up tracking if note is being removed
+            if (!shouldKeep && this.activeNotesByFallingNote.has(note.id)) {
+                this.piano.stopNote(note.name);
+                this.activeNotesByFallingNote.delete(note.id);
+            }
+            
+            return shouldKeep;
         });
+        
+        // Periodic cleanup to catch any stuck notes (every 30 frames)
+        if (this.animationId % 30 === 0) {
+            this.cleanupStuckNotes();
+        }
         
         // Schedule new notes
         this.scheduleNotes();
@@ -245,9 +267,34 @@ export class MidiPlayer {
         this.animationId = requestAnimationFrame(() => this.animate());
         
         // Check if song is finished
-        if (this.midiData && this.currentTime > this.midiData.duration + 2) {
+        if (this.midiData && this.currentTime > this.midiData.duration + 1) {
             this.stop();
         }
+    }
+    
+    cleanupStuckNotes() {
+        // Check for notes that should have been released but are still tracked
+        const currentFallingNoteIds = new Set(this.fallingNotes.map(note => note.id));
+        
+        for (const [noteId, noteName] of this.activeNotesByFallingNote.entries()) {
+            // If the falling note no longer exists, clean up its tracking
+            if (!currentFallingNoteIds.has(noteId)) {
+                this.piano.stopNote(noteName);
+                this.activeNotesByFallingNote.delete(noteId);
+            }
+        }
+        
+        // Also check for notes that have exceeded their expected duration
+        this.fallingNotes.forEach(note => {
+            if (note.played && !note.released && 
+                this.currentTime > note.time + note.duration + 0.5) { // Grace period
+                if (this.activeNotesByFallingNote.has(note.id)) {
+                    this.piano.stopNote(note.name);
+                    this.activeNotesByFallingNote.delete(note.id);
+                }
+                note.released = true;
+            }
+        });
     }
     
     drawFallingNote(note) {
