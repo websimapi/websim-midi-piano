@@ -185,7 +185,7 @@ export class Piano {
         }
     }
     
-    playNote(note, isMidi = false) {
+    playNote(note) {
         if (!this.activeKeys.has(note)) {
             // Start audio context on first user interaction
             if (Tone.context.state !== 'running') {
@@ -193,39 +193,26 @@ export class Piano {
             }
             this.activeKeys.add(note);
             this.synth.triggerAttack(note);
-
-            if (!isMidi) {
-                this.highlightKey(note, true);
-            }
+            this.highlightKey(note, true);
         }
     }
     
-    stopNote(note, isMidi = false) {
+    stopNote(note) {
         if (this.activeKeys.has(note)) {
             this.activeKeys.delete(note);
             this.synth.triggerRelease(note);
-            
-            if (!isMidi) {
-                this.highlightKey(note, false);
-            } else {
-                // For MIDI, we need to reset the key state after animation.
-                const keyElement = document.querySelector(`[data-note="${note}"]`);
-                if (keyElement) {
-                    keyElement.classList.remove('active');
-                    // Reset properties so it's ready for the next note
-                    keyElement.style.transition = '';
-                    keyElement.style.backgroundPosition = '0 100%';
-                }
-            }
+            this.highlightKey(note, false);
         }
     }
     
     highlightKey(note, active) {
         const keyElement = document.querySelector(`[data-note="${note}"]`);
         if (keyElement) {
-            // Clear any MIDI animation styles first
+            // Clear any animation-related styles to reset the key's appearance.
+            keyElement.style.backgroundImage = ''; 
+            keyElement.style.backgroundSize = ''; 
+            keyElement.style.backgroundPosition = ''; 
             keyElement.style.transition = '';
-            keyElement.style.backgroundPosition = '0 100%';
 
             if (active) {
                 keyElement.classList.add('active');
