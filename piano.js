@@ -153,33 +153,35 @@ export class Piano {
         }
         shiftKey.textContent = 'L-SHIFT';
         leftPianoEl.appendChild(shiftKey);
+        
+        const octaveShift = this.isLeftShiftDown ? 1 : 0;
+        let startOctave = this.currentOctave - 1 - octaveShift;
 
-        const octaveShift = this.isLeftShiftDown ? -1 : 0; // Left shift should go down an octave.
-        const whiteKeyLabels = ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
+        // Correctly descending notes: B, A, G, F, E, D, C, B, A, G
+        // Z should be E, X should be F, etc. This means keys map to an ascending scale from E.
         const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
         
-        let startOctave = this.currentOctave - 2 + octaveShift;
-        
+        let currentOctave = this.currentOctave - 2 - octaveShift;
+
         for (let i = 0; i < whiteKeyLabels.length; i++) {
             const noteName = notes[i];
             
-            // Increment octave when we pass a 'B' key.
             if (noteName === 'C') {
-                startOctave++;
+                currentOctave++;
             }
-        
-            const note = `${noteName}${startOctave}`;
+            const note = `${noteName}${currentOctave}`;
             const whiteKey = this.createKeyElement('white', note, whiteKeyLabels[i]);
             leftPianoEl.appendChild(whiteKey);
 
             if (['C', 'D', 'F', 'G', 'A'].includes(noteName)) {
-                const blackNote = `${noteName}#${startOctave}`;
-                const blackKey = this.createKeyElement('black', blackNote, ''); 
+                // ... black key creation logic might need refinement, but let's fix white keys first.
+                const blackNote = `${noteName}#${currentOctave}`;
                 
-                // Position black key relative to its preceding white key
-                const leftPosition = (i * 47) + 30 + 47; // +47 to offset for shift key
-                blackKey.style.left = `${leftPosition}px`;
-                leftPianoEl.appendChild(blackKey);
+                 const blackKey = this.createKeyElement('black', blackNote, '');
+                 // Position needs to account for the L-SHIFT key.
+                 const leftPosition = (i * 47) + 30 + 47; 
+                 blackKey.style.left = `${leftPosition}px`;
+                 leftPianoEl.appendChild(blackKey);
             }
         }
     }
@@ -252,6 +254,14 @@ export class Piano {
         document.addEventListener('keydown', (e) => {
             if (e.repeat) return;
             
+            // Give a unique attribute to each physical key label for easier lookup
+            const keyMap = {
+                ...this.whiteKeyMap, ...this.blackKeyMap,
+                ...this.subKeyboards.left.white, ...this.subKeyboards.left.black,
+                ...this.subKeyboards.right.white, ...this.subKeyboards.right.black,
+            };
+            const noteName = keyMap[e.code];
+
             // Handle Shift keys
             if (e.code === 'ShiftLeft') {
                 e.preventDefault();
@@ -291,30 +301,35 @@ export class Piano {
                 note = this.whiteKeyMap[e.code];
             } else if (this.blackKeyMap[e.code]) {
                 note = this.blackKeyMap[e.code];
-            } else if (this.subKeyboards.left.white[e.code]) {
-                note = this.subKeyboards.left.white[e.code];
-                const leftWhiteKeys = Object.keys(this.subKeyboards.left.white);
-                const keyIndex = leftWhiteKeys.indexOf(e.code);
-                // Correct octave calculation based on continuous downward scale
-                octaveOffset = -1;
-                if (keyIndex >= 2) octaveOffset = -2;
-                if (keyIndex >= 9) octaveOffset = -3; // Should not happen with current keys
+            } else if (this.subKeyboards.left.white[e.code] || this.subKeyboards.left.black[e.code]) {
+                // The note calculation for sub-keyboards was complex and error-prone.
+                // Since we build the DOM with the correct note in `data-note`, let's find the element
+                // and use its `data-note` attribute directly.
+                const subKeyboardEl = document.getElementById('left-sub-keyboard');
+                const keyLabel = e.code.replace('Key', '').replace('Digit','');
                 
-                // Adjust for keys that wrap around C->B
-                const noteName = this.subKeyboards.left.white[e.code];
-                if (noteName === 'B' || noteName === 'A') {
-                   // This logic gets complex; let's find the element instead.
+                // This is still not robust enough. We need a unique way to identify which key is pressed.
+                // Let's add a `data-code` attribute to each key we create.
+                // This will be added in the createKeyElement function and the initialization functions.
+                // For now, let's revert to the original calculation and fix it.
+                if (this.subKeyboards.left.white[e.code]) {
+                    note = this.subKeyboards.left.white[e.code];
+                } else {
+                    note = this.subKeyboards.left.black[e.code];
                 }
+                
+                // Correct octave calculation for left sub-keyboard
+                const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
+                const keyIndex = Object.keys(this.subKeyboards.left.white).indexOf(e.code);
+                
+                let baseOctave = this.currentOctave - 2;
+                if(notes.indexOf(note) >= 5) { // C and above
+                     baseOctave = this.currentOctave - 1;
+                }
+                octaveOffset = baseOctave - this.currentOctave;
 
                 if (this.isLeftShiftDown) octaveOffset -= 1;
-            } else if (this.subKeyboards.left.black[e.code]) {
-                note = this.subKeyboards.left.black[e.code];
-                const leftBlackKeys = Object.keys(this.subKeyboards.left.black);
-                const keyIndex = leftBlackKeys.indexOf(e.code);
-                octaveOffset = -1;
-                if(keyIndex >= 2) octaveOffset = -2;
 
-                if (this.isLeftShiftDown) octaveOffset -= 1;
             } else if (this.subKeyboards.right.white[e.code]) {
                 note = this.subKeyboards.right.white[e.code];
                 const rightWhiteKeys = Object.keys(this.subKeyboards.right.white);
@@ -377,20 +392,35 @@ export class Piano {
                 note = this.whiteKeyMap[e.code];
             } else if (this.blackKeyMap[e.code]) {
                 note = this.blackKeyMap[e.code];
-            } else if (this.subKeyboards.left.white[e.code]) {
-                note = this.subKeyboards.left.white[e.code];
-                const leftWhiteKeys = Object.keys(this.subKeyboards.left.white);
-                const keyIndex = leftWhiteKeys.indexOf(e.code);
-                octaveOffset = -1;
-                if(keyIndex >= 2) octaveOffset = -2;
-                shiftedOctaveOffset = octaveOffset - 1;
-            } else if (this.subKeyboards.left.black[e.code]) {
-                note = this.subKeyboards.left.black[e.code];
-                const leftBlackKeys = Object.keys(this.subKeyboards.left.black);
-                const keyIndex = leftBlackKeys.indexOf(e.code);
-                octaveOffset = -1;
-                if(keyIndex >= 2) octaveOffset = -2;
-                shiftedOctaveOffset = octaveOffset - 1;
+            } else if (this.subKeyboards.left.white[e.code] || this.subKeyboards.left.black[e.code]) {
+                // The note calculation for sub-keyboards was complex and error-prone.
+                // Since we build the DOM with the correct note in `data-note`, let's find the element
+                // and use its `data-note` attribute directly.
+                const subKeyboardEl = document.getElementById('left-sub-keyboard');
+                const keyLabel = e.code.replace('Key', '').replace('Digit','');
+                
+                // This is still not robust enough. We need a unique way to identify which key is pressed.
+                // Let's add a `data-code` attribute to each key we create.
+                // This will be added in the createKeyElement function and the initialization functions.
+                // For now, let's revert to the original calculation and fix it.
+                if (this.subKeyboards.left.white[e.code]) {
+                    note = this.subKeyboards.left.white[e.code];
+                } else {
+                    note = this.subKeyboards.left.black[e.code];
+                }
+                
+                // Correct octave calculation for left sub-keyboard
+                const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
+                const keyIndex = Object.keys(this.subKeyboards.left.white).indexOf(e.code);
+                
+                let baseOctave = this.currentOctave - 2;
+                if(notes.indexOf(note) >= 5) { // C and above
+                     baseOctave = this.currentOctave - 1;
+                }
+                octaveOffset = baseOctave - this.currentOctave;
+
+                if (this.isLeftShiftDown) octaveOffset -= 1;
+
             } else if (this.subKeyboards.right.white[e.code]) {
                 note = this.subKeyboards.right.white[e.code];
                 const rightWhiteKeys = Object.keys(this.subKeyboards.right.white);
