@@ -36,10 +36,16 @@ body {
 
 .controls {
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
-    gap: 20px;
-    flex-wrap: wrap;
+    gap: 10px;
+    flex-wrap: nowrap;
+    padding: 8px 16px;
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(5px);
+    position: sticky;
+    top: 0;
+    z-index: 3;
 }
 
 .shift-info {
@@ -48,27 +54,27 @@ body {
 }
 
 .file-input {
-    padding: 10px;
+    padding: 6px 10px;
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.1);
     color: white;
     cursor: pointer;
-    min-width: 230px;
+    min-width: auto;
 }
 
 .file-input::file-selector-button {
     background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
     color: white;
     border: none;
-    padding: 8px 16px;
+    padding: 6px 12px;
     border-radius: 4px;
     cursor: pointer;
-    margin-right: 10px;
+    margin-right: 6px;
 }
 
 .control-btn {
-    padding: 12px 24px;
+    padding: 8px 16px;
     border: none;
     border-radius: 8px;
     background: linear-gradient(45deg, #4ecdc4, #44a08d);
