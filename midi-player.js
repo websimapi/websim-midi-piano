@@ -184,27 +184,16 @@ export class MidiPlayer {
         // Try to find a matching key in the current piano range
         let keyElement = document.querySelector(`[data-note="${noteName}"]`);
         
-        // If exact match not found, try mapping to visible octaves
-        if (!keyElement) {
-            // Get current piano octave range
-            const currentOctave = this.piano.currentOctave;
-            const visibleOctaves = [currentOctave, currentOctave + 1];
-            
-            // Try to map to visible octaves
-            for (const visibleOctave of visibleOctaves) {
-                const mappedNote = `${notePart}${visibleOctave}`;
-                keyElement = document.querySelector(`[data-note="${mappedNote}"]`);
-                if (keyElement) break;
-            }
-        }
-        
         if (!keyElement) return null;
         
-        const pianoRect = document.getElementById('piano').getBoundingClientRect();
+        // Find the parent piano container to calculate relative positions correctly
+        const pianoEl = keyElement.closest('.piano');
+        if (!pianoEl) return null;
+
+        const pianoRect = pianoEl.getBoundingClientRect();
         const keyRect = keyElement.getBoundingClientRect();
         const canvasRect = this.canvas.getBoundingClientRect();
         
-        // Adjust x-position for better alignment
         // We calculate the position relative to the piano element itself, 
         // then add the piano's offset from the canvas.
         const pianoXInCanvas = pianoRect.left - canvasRect.left;
