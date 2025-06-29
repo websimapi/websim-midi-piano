@@ -68,10 +68,6 @@ export class KeyboardMapping {
     resetToDefaults() {
         this.currentMappings = JSON.parse(JSON.stringify(this.defaultMappings));
         this.saveMappings();
-        
-        // Update piano with reset mappings before re-rendering
-        this.piano.setKeyboardMapping(this);
-        
         this.renderMappingUI();
         this.piano.renderer.renderAllKeyboards();
     }
@@ -147,30 +143,37 @@ export class KeyboardMapping {
             this.cancelRemapping();
             return;
         }
+
+        const newKeyCode = event.code;
+        const { keyboard, keyType, keyCode: oldKeyCode } = this.pendingRemapKey;
         
-        // Check if key is already mapped
-        const isAlreadyMapped = this.isKeyAlreadyMapped(event.code);
-        if (isAlreadyMapped && !confirm(`Key "${this.getKeyDisplayName(event.code)}" is already mapped. Replace it?`)) {
+        // If remapping to the same key, just cancel.
+        if (newKeyCode === oldKeyCode) {
             this.cancelRemapping();
             return;
         }
         
+        // Check if key is already mapped
+        const isAlreadyMapped = this.isKeyAlreadyMapped(newKeyCode);
+        if (isAlreadyMapped && !confirm(`Key "${this.getKeyDisplayName(newKeyCode)}" is already mapped. Replace it?`)) {
+            this.cancelRemapping();
+            return;
+        }
+        
+        // Get the note from the original key before any changes
+        const noteToAssign = this.currentMappings[keyboard][keyType][oldKeyCode];
+        
         // Remove old mapping if it exists
         if (isAlreadyMapped) {
-            this.removeKeyMapping(event.code);
+            this.removeKeyMapping(newKeyCode);
         }
         
         // Apply new mapping
-        const { keyboard, keyType, keyCode } = this.pendingRemapKey;
-        this.currentMappings[keyboard][keyType][event.code] = this.currentMappings[keyboard][keyType][keyCode];
-        delete this.currentMappings[keyboard][keyType][keyCode];
+        this.currentMappings[keyboard][keyType][newKeyCode] = noteToAssign;
+        delete this.currentMappings[keyboard][keyType][oldKeyCode];
         
         this.saveMappings();
         this.cancelRemapping();
-        
-        // Update piano with new mappings before re-rendering
-        this.piano.setKeyboardMapping(this);
-        
         this.renderMappingUI();
         this.piano.renderer.renderAllKeyboards();
     }
