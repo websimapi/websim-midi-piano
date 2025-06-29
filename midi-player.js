@@ -323,27 +323,30 @@ export class MidiPlayer {
         // Ensure key is visually active
         keyElement.classList.add('active');
 
-        // Define colors for the gradient wipe
-        const activeColor = note.isBlack ? '#ff6b6b' : '#4ecdc4';
-        const inactiveColor = note.isBlack ? '#333' : '#f0f0f0';
-
-        // Set up the gradient for the wipe animation.
-        // It's a gradient from active color to inactive color.
-        keyElement.style.background = `linear-gradient(to bottom, ${activeColor}, ${activeColor} 50%, ${inactiveColor} 50%, ${inactiveColor})`;
+        // Get the original key colors for blending
+        const originalColor = note.isBlack 
+            ? 'linear-gradient(to bottom, #333 0%, #111 100%)'
+            : 'linear-gradient(to bottom, #ffffff 0%, #f0f0f0 100%)';
         
-        // The background is twice the height of the key.
-        keyElement.style.backgroundSize = '100% 200%';
+        // Determine fill color based on key type
+        const fillColor = note.isBlack 
+            ? 'linear-gradient(to bottom, #ff6b6b 0%, #ee5a52 100%)' 
+            : 'linear-gradient(to bottom, #4ecdc4 0%, #44a08d 100%)';
+
+        // Create a loading bar effect - gradient that fills from top to bottom
+        // Start with original color, then transition to fill color from top down
+        keyElement.style.background = `linear-gradient(to bottom, ${fillColor.replace('linear-gradient(to bottom, ', '').replace(')', '')} 0%, ${fillColor.replace('linear-gradient(to bottom, ', '').replace(')', '')} 0%, ${originalColor.replace('linear-gradient(to bottom, ', '').replace(')', '')} 0%, ${originalColor.replace('linear-gradient(to bottom, ', '').replace(')', '')} 100%)`;
         
-        // Start with the background positioned to only show the inactive color at the bottom.
-        keyElement.style.backgroundPosition = '0% 100%';
+        // This forces a reflow, making the transition work reliably
+        void keyElement.offsetWidth; 
 
-        // This forces a reflow, making the transition work reliably.
-        void keyElement.offsetWidth;
-
-        // Animate the background position over the duration of the note.
-        // This will slide the gradient up, revealing the active color from top to bottom.
-        keyElement.style.transition = `background-position ${note.duration}s linear`;
-        keyElement.style.backgroundPosition = '0% 0%';
+        // Apply the transition for the loading bar effect
+        keyElement.style.transition = `background ${note.duration}s linear`;
+        
+        // Animate to fully filled state over the note duration
+        setTimeout(() => {
+            keyElement.style.background = `linear-gradient(to bottom, ${fillColor.replace('linear-gradient(to bottom, ', '').replace(')', '')} 0%, ${fillColor.replace('linear-gradient(to bottom, ', '').replace(')', '')} 100%, ${originalColor.replace('linear-gradient(to bottom, ', '').replace(')', '')} 100%, ${originalColor.replace('linear-gradient(to bottom, ', '').replace(')', '')} 100%)`;
+        }, 10); // Small delay to ensure the initial state is set
     }
     
     drawFallingNote(note) {
