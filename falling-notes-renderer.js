@@ -57,7 +57,9 @@ export class FallingNotesRenderer {
         const keyRect = keyElement.getBoundingClientRect();
         const canvasRect = this.canvasManager.getCanvasRect();
 
-        const hitLineY = this.canvasManager.canvas.height - pianoContainerRect.height;
+        // Calculate the hit line Y-coordinate based on the piano container's top position relative to the canvas.
+        // This works for both normal and small-screen layouts.
+        const hitLineY = pianoContainerRect.top - canvasRect.top;
         
         const pianoContainerXInCanvas = pianoContainerRect.left - canvasRect.left;
         const keyXInPiano = keyRect.left - pianoContainerRect.left;
