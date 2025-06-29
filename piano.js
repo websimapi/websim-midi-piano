@@ -30,12 +30,20 @@ export class Piano {
         const pianoElement = document.getElementById('piano');
         pianoElement.innerHTML = '';
         
-        // Define keyboard key labels in order
+        // Define keyboard key labels in order for playable keys
         const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'];
         const blackKeyLabels = ['1', '2', '3', '4', '5', '8', '9', '0', '-', '='];
         
         let whiteKeyIndex = 0;
         let blackKeyIndex = 0;
+        
+        // Create a visual TAB key on the left (non-playable, just for reference)
+        const tabKey = document.createElement('div');
+        tabKey.className = 'piano-key white-key';
+        tabKey.textContent = 'TAB';
+        tabKey.style.opacity = '0.7'; // Make it slightly dimmer to show it's not playable
+        tabKey.style.cursor = 'default';
+        pianoElement.appendChild(tabKey);
         
         // Create 2 octaves of keys
         for (let octave = 0; octave < 2; octave++) {
@@ -47,13 +55,9 @@ export class Piano {
                 whiteKey.className = 'piano-key white-key';
                 whiteKey.dataset.note = noteWithOctave;
                 
-                // Special handling for TAB key (first white key)
-                if (octave === 0 && i === 0) {
-                    whiteKey.textContent = 'TAB';
-                } else {
-                    whiteKey.textContent = whiteKeyLabels[whiteKeyIndex] || '';
-                    whiteKeyIndex++;
-                }
+                // Label with keyboard keys (or leave blank if no more labels)
+                whiteKey.textContent = whiteKeyLabels[whiteKeyIndex] || '';
+                whiteKeyIndex++;
                 
                 whiteKey.addEventListener('mousedown', () => this.playNote(noteWithOctave));
                 whiteKey.addEventListener('mouseup', () => this.stopNote(noteWithOctave));
@@ -70,20 +74,15 @@ export class Piano {
                     blackKey.className = 'piano-key black-key';
                     blackKey.dataset.note = blackNoteWithOctave;
                     
-                    // Special handling for Backspace key (last black key)
-                    if (octave === 1 && blackNote === 'A#') {
-                        blackKey.textContent = 'BKSP';
-                    } else {
-                        blackKey.textContent = blackKeyLabels[blackKeyIndex] || '';
-                        blackKeyIndex++;
-                    }
+                    blackKey.textContent = blackKeyLabels[blackKeyIndex] || '';
+                    blackKeyIndex++;
                     
                     blackKey.addEventListener('mousedown', () => this.playNote(blackNoteWithOctave));
                     blackKey.addEventListener('mouseup', () => this.stopNote(blackNoteWithOctave));
                     blackKey.addEventListener('mouseleave', () => this.stopNote(blackNoteWithOctave));
                     
-                    // Position black key between white keys
-                    const leftPosition = (i * 62) + 42 + (octave * 434); // 62px per white key + 42px offset
+                    // Position black key between white keys (adjusted for the extra TAB key)
+                    const leftPosition = (i * 62) + 42 + (octave * 434) + 62; // +62px for the TAB key offset
                     blackKey.style.left = `${leftPosition}px`;
                     
                     pianoElement.appendChild(blackKey);
