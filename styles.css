@@ -402,11 +402,11 @@ body {
 
     #main-piano-container {
         position: absolute;
-        top: 30%;
+        top: 50%;
         left: 50%;
-        transform: translateX(-50%);
+        transform: translate(-50%, -50%);
         width: auto;
-        padding: 10px 0; 
+        padding: 10px 0;
     }
 
     #main-piano-container .piano {
@@ -422,13 +422,8 @@ body {
         width: 100%;
         position: absolute;
         bottom: 0;
-        left: 50%;
-        transform: translateX(-50%);
+        left: 0;
         padding: inherit;
-    }
-
-    #left-sub-keyboard-container {
-        /* Removed absolute positioning rules */
     }
 }
 
