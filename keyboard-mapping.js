@@ -125,6 +125,7 @@ export class KeyboardMapping {
         if (!this.isRemapping || !this.pendingRemapKey) return;
         
         event.preventDefault();
+        event.stopImmediatePropagation(); // Prevent other listeners from handling this
         
         if (event.code === 'Escape') {
             this.cancelRemapping();
@@ -188,11 +189,19 @@ export class KeyboardMapping {
     }
 
     setupEventListeners() {
+        // Use capture phase to handle remapping before piano handles normal key events
         document.addEventListener('keydown', (e) => {
             if (this.isRemapping) {
                 this.handleRemapKeyPress(e);
             }
-        });
+        }, true); // Use capture phase
+        
+        document.addEventListener('keyup', (e) => {
+            if (this.isRemapping) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }
+        }, true); // Use capture phase
     }
 
     renderMappingUI() {

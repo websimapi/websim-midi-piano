@@ -103,7 +103,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    height: 500px; /* Controls the height of the falling notes area */
+    height: 500px; 
     padding: 0 20px;
 }
 
@@ -112,8 +112,11 @@ body {
     align-items: flex-end;
     justify-content: center;
     gap: 2px;
-    position: relative; /* Ensure it's positioned within the wrapper */
-    z-index: 2; /* Pianos above canvas */
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
 }
 
 .visualizer {
@@ -142,11 +145,12 @@ body {
     position: relative;
     width: auto;
     background: rgba(0, 0, 0, 0.5);
-    padding: 10px;
+    padding: 10px 5px;
     display: flex;
     justify-content: center;
     height: fit-content; 
     border-radius: 8px; 
+    margin: 0 2px;
 }
 
 .sub-keyboard-container .piano {
@@ -175,7 +179,7 @@ body {
     width: 100%;
     height: 100%;
     background: transparent;
-    z-index: 1; /* Below the pianos */
+    z-index: 1; 
     pointer-events: none; 
 }
 
@@ -187,13 +191,14 @@ body {
 }
 
 #main-piano-container {
-     position: relative; /* Changed from absolute */
+     position: relative; 
      bottom: unset;
      left: unset;
-     width: auto; /* Changed from 100% */
+     width: auto; 
      z-index: 1;
      background: rgba(0, 0, 0, 0.5);
-     padding: 20px 0;
+     padding: 20px 10px;
+     margin: 0 5px;
 }
 
 .piano {
@@ -282,6 +287,7 @@ body {
     padding: 20px;
     text-align: center;
     backdrop-filter: blur(5px);
+    min-height: 60px;
 }
 
 .keyboard-guide h3 {
