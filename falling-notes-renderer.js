@@ -8,7 +8,7 @@ export class FallingNotesRenderer {
         this.fallTime = 8;
     }
     
-    createFallingNote(note) {
+    createFallingNote(note, isHidden = false) {
         const keyPosition = this.getKeyPosition(note.name);
         if (keyPosition === null) return;
         
@@ -32,7 +32,8 @@ export class FallingNotesRenderer {
             played: false,
             released: false,
             hitAnimationStarted: false,
-            track: note.track // Keep track of the note's track
+            track: note.track, // Keep track of the note's track
+            hidden: isHidden
         };
         
         this.fallingNotes.push(fallingNote);
@@ -69,6 +70,10 @@ export class FallingNotesRenderer {
     }
     
     drawFallingNote(note) {
+        if (note.hidden) {
+            return; // Don't draw hidden notes
+        }
+
         const ctx = this.canvasManager.ctx;
         ctx.save();
         
@@ -129,12 +134,12 @@ export class FallingNotesRenderer {
         this.scheduledNotes.clear();
     }
     
-    scheduleNote(note, currentTime) {
+    scheduleNote(note, currentTime, isHidden = false) {
         const noteKey = `${note.name}-${note.time}`;
         const timeTillNote = note.time - currentTime;
         
         if (timeTillNote <= this.fallTime && timeTillNote > -0.1 && !this.scheduledNotes.has(noteKey)) {
-            this.createFallingNote(note);
+            this.createFallingNote(note, isHidden);
             this.scheduledNotes.add(noteKey);
         }
     }

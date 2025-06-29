@@ -151,32 +151,35 @@ export class MidiPlayer {
     setTrackEnabled(trackIndex, isEnabled) {
         if (isEnabled) {
             this.activeTrackIndices.add(trackIndex);
+            // Un-hide existing notes for this track
+            this.fallingNotesRenderer.fallingNotes.forEach(note => {
+                if (note.track === trackIndex) {
+                    note.hidden = false;
+                }
+            });
         } else {
             this.activeTrackIndices.delete(trackIndex);
-
-            if (this.isPlaying || this.pausedTime !== null) {
-                // Remove falling notes for the disabled track
-                this.fallingNotesRenderer.fallingNotes = this.fallingNotesRenderer.fallingNotes.filter(note => {
-                    const isNoteInDisabledTrack = note.track === trackIndex;
-                    if (isNoteInDisabledTrack) {
-                        // If the note was playing, stop it
-                        if (this.activeNotesByFallingNote.has(note.id)) {
-                            this.piano.stopNote(this.activeNotesByFallingNote.get(note.id));
-                            this.activeNotesByFallingNote.delete(note.id);
-                        }
+            // Hide notes for the disabled track and stop any that are playing
+            this.fallingNotesRenderer.fallingNotes.forEach(note => {
+                if (note.track === trackIndex) {
+                    note.hidden = true;
+                    // If the note was playing, stop it
+                    if (this.activeNotesByFallingNote.has(note.id)) {
+                        this.piano.stopNote(this.activeNotesByFallingNote.get(note.id));
+                        this.activeNotesByFallingNote.delete(note.id);
                     }
-                    return !isNoteInDisabledTrack;
-                });
-            }
+                }
+            });
         }
     }
 
     scheduleInitialNotes() {
-        const allNotes = this.midiLoader.getAllNotes(this.activeTrackIndices);
+        const allNotes = this.midiLoader.getAllNotes(undefined); // Get all notes regardless of active tracks
 
         allNotes.forEach(note => {
             if (note.time <= this.fallingNotesRenderer.fallTime) {
-                this.fallingNotesRenderer.createFallingNote(note);
+                const isHidden = !this.activeTrackIndices.has(note.track);
+                this.fallingNotesRenderer.createFallingNote(note, isHidden);
                 this.fallingNotesRenderer.scheduledNotes.add(`${note.name}-${note.time}`);
             }
         });
@@ -186,9 +189,10 @@ export class MidiPlayer {
         if (this.currentTime - this.lastScheduleTime < 0.1) return;
         this.lastScheduleTime = this.currentTime;
 
-        const allNotes = this.midiLoader.getAllNotes(this.activeTrackIndices);
+        const allNotes = this.midiLoader.getAllNotes(undefined); // Get all notes to schedule them all
         allNotes.forEach(note => {
-            this.fallingNotesRenderer.scheduleNote(note, this.currentTime);
+            const isHidden = !this.activeTrackIndices.has(note.track);
+            this.fallingNotesRenderer.scheduleNote(note, this.currentTime, isHidden);
         });
     }
 
@@ -207,20 +211,20 @@ export class MidiPlayer {
             const timeToHit = note.time - this.currentTime;
             note.y = note.targetY - (timeToHit * this.fallingNotesRenderer.noteSpeed);
 
-            if (!note.played && this.currentTime >= note.time - 0.05) {
+            if (!note.hidden && !note.played && this.currentTime >= note.time - 0.05) {
                 this.piano.playNote(note.name);
                 note.played = true;
                 this.activeNotesByFallingNote.set(note.id, note.name);
             }
 
-            if (note.played && !note.hitAnimationStarted) {
+            if (!note.hidden && note.played && !note.hitAnimationStarted) {
                 this.keyHitAnimator.startKeyHitAnimation(note);
                 note.hitAnimationStarted = true;
             }
 
             this.updateShiftKeyHighlight(note.name);
 
-            if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
+            if (!note.hidden && note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
                 if (this.activeNotesByFallingNote.has(note.id)) {
                     this.piano.stopNote(note.name);
                     this.activeNotesByFallingNote.delete(note.id);
