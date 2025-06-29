@@ -163,12 +163,6 @@ export class PianoRenderer {
         let currentOctave = baseOctave;
         
         const config = KeyboardConfig.getRightSubKeyboardConfig();
-
-        // Functional R-SHIFT key at the start
-        const rShiftKey = this._createSubKeyboardKey('white', '', 'N-Enter', 'NumpadEnter');
-        rShiftKey.classList.add('function-key');
-        rShiftKey.id = 'numpad-enter-key'; // This was mis-identified before, it is NumpadEnter
-        rightPianoEl.appendChild(rShiftKey);
         
         for (let i = 0; i < config.notes.length; i++) {
             const noteName = config.notes[i];
@@ -192,11 +186,17 @@ export class PianoRenderer {
                 const blackLabel = blackCode ? this.keyboardMapping.getKeyDisplayName(blackCode) : '';
                 const blackKey = this._createSubKeyboardKey('black', blackNoteWithOctave, blackLabel, blackCode);
                 
-                const leftPosition = ((i+1) * 31) + 20;
+                const leftPosition = (i * 31) + 20;
                 blackKey.style.left = `${leftPosition}px`;
                 rightPianoEl.appendChild(blackKey);
             }
         }
+
+        // Functional N-Enter key at the end
+        const enterKey = this._createSubKeyboardKey('white', '', 'N-Enter', 'NumpadEnter');
+        enterKey.classList.add('function-key');
+        enterKey.id = 'numpad-enter-key';
+        rightPianoEl.appendChild(enterKey);
     }
 
     _createSubKeyboardKey(type, note, label, code = null) {

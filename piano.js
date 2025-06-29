@@ -48,7 +48,7 @@ export class Piano {
             if (e.repeat) return;
             
             // Prevent default for keys we handle to avoid browser actions (like find on '/')
-            const handledKeys = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'Tab', 'NumpadEnter', 'Numpad8'];
+            const handledKeys = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'Tab', 'NumpadEnter', 'Numpad8', 'ShiftRight'];
             if (handledKeys.includes(e.code)) {
                 e.preventDefault();
             }

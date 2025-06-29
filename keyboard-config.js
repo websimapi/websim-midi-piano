@@ -66,38 +66,14 @@ export class KeyboardConfig {
     static getLeftSubKeyboardConfig() {
         return {
             // These configs are no longer used for rendering labels/codes, but can be useful for structure.
-            whiteKeyCodes: ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'],
-            whiteKeyLabels: ['L-CTRL', 'L-SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'],
-            blackKeyLabels: ['A', 'S', 'D', 'G', 'H', 'K', 'L', ';'],
-            blackKeyCodes: ['KeyA', 'KeyS', 'KeyD', 'KeyG', 'KeyH', 'KeyK', 'KeyL', 'Semicolon'],
-            notes: ['G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D']
+            notes: ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B']
         };
     }
 
     static getRightSubKeyboardConfig() {
         return {
             // These configs are no longer used for rendering labels/codes, but can be useful for structure.
-            whiteKeyConfig: [
-                { key: 'ArrowUp', label: '↑', code: 'ArrowUp' }, 
-                { key: 'Numpad1', label: 'N1', code: 'Numpad1' }, 
-                { key: 'Numpad2', label: 'N2', code: 'Numpad2' }, 
-                { key: 'Numpad3', label: 'N3', code: 'Numpad3' },
-                { key: 'ArrowLeft', label: '←', code: 'ArrowLeft' }, 
-                { key: 'ArrowDown', label: '↓', code: 'ArrowDown' }, 
-                { key: 'ArrowRight', label: '→', code: 'ArrowRight' },
-                { key: 'Numpad0', label: 'N0', code: 'Numpad0' }, 
-                { key: 'NumpadDecimal', label: '.', code: 'NumpadDecimal' }
-            ],
-            blackKeyConfig: [
-                { label: 'N4', code: 'Numpad4' },
-                { label: 'N5', code: 'Numpad5' },
-                { label: 'N-ADD', code: 'NumpadAdd' },
-                { label: 'N-SUB', code: 'NumpadSubtract' },
-                { label: 'N-MUL', code: 'NumpadMultiply' },
-                { label: 'N9', code: 'Numpad9' },
-                { label: 'N/', code: 'NumpadDivide' }
-            ],
-            notes: ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D']
+            notes: ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E']
         };
     }
 
