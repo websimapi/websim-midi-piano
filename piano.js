@@ -25,12 +25,12 @@ export class Piano {
 
         this.subKeyboards = {
             left: {
-                white: { 'KeyZ': 'C', 'KeyX': 'D', 'KeyC': 'E', 'KeyV': 'F', 'KeyB': 'G' },
-                black: { 'KeyS': 'C#', 'KeyD': 'D#', 'KeyG': 'F#' }
+                white: { 'KeyZ': 'E', 'KeyX': 'F', 'KeyC': 'G', 'KeyV': 'A', 'KeyB': 'B' },
+                black: { 'KeyS': 'F#', 'KeyD': 'G#', 'KeyG': 'A#' }
             },
             right: {
-                white: { 'KeyN': 'A', 'KeyM': 'B', 'Comma': 'C', 'Period': 'D', 'Slash': 'E' },
-                black: { 'KeyL': 'A#', 'Semicolon': 'C#', 'Quote': 'D#' }
+                white: { 'KeyN': 'C', 'KeyM': 'D', 'Comma': 'E', 'Period': 'F', 'Slash': 'G' },
+                black: { 'KeyL': 'C#', 'Semicolon': 'D#', 'Quote': 'F#' }
             }
         };
         
@@ -121,19 +121,21 @@ export class Piano {
         // Left Sub-keyboard (octave below main)
         const leftPianoEl = document.getElementById('left-sub-keyboard');
         leftPianoEl.innerHTML = '';
-        const leftOctave = this.currentOctave; // Notes C,D,E... are in octave below Q,W,E...
-        const leftWhiteKeys = ['C', 'D', 'E', 'F', 'G'];
+        const leftOctave = this.currentOctave - 1; 
+        const leftWhiteKeys = ['E', 'F', 'G', 'A', 'B'];
         const leftWhiteKeyLabels = ['Z', 'X', 'C', 'V', 'B'];
 
         for (let i = 0; i < leftWhiteKeys.length; i++) {
             const whiteKey = this.createKeyElement('white', `${leftWhiteKeys[i]}${leftOctave}`, leftWhiteKeyLabels[i]);
             leftPianoEl.appendChild(whiteKey);
 
-            if (['C', 'D', 'F'].includes(leftWhiteKeys[i])) {
-                 const blackKeyLabels = {'C': 'S', 'D': 'D', 'F': 'G'};
+            if (['F', 'G', 'A'].includes(leftWhiteKeys[i])) {
+                 const blackKeyLabels = {'F': 'S', 'G': 'D', 'A': 'G'};
                  const blackNote = `${leftWhiteKeys[i]}#`;
                  const blackKey = this.createKeyElement('black', `${blackNote}${leftOctave}`, blackKeyLabels[leftWhiteKeys[i]]);
-                 const leftPosition = (i * 47) + 30;
+                 const blackKeyIndex = ['F', 'G', 'A'].indexOf(leftWhiteKeys[i]);
+                 const whiteKeyIndexForPosition = ['E', 'F', 'G', 'A', 'B'].indexOf(leftWhiteKeys[i]);
+                 const leftPosition = (whiteKeyIndexForPosition * 47) + 30;
                  blackKey.style.left = `${leftPosition}px`;
                  leftPianoEl.appendChild(blackKey);
             }
@@ -143,15 +145,15 @@ export class Piano {
         const rightPianoEl = document.getElementById('right-sub-keyboard');
         rightPianoEl.innerHTML = '';
         const rightOctave = this.currentOctave + 2; // Notes after the second octave of main keyboard
-        const rightWhiteKeys = ['A', 'B', 'C', 'D', 'E'];
+        const rightWhiteKeys = ['C', 'D', 'E', 'F', 'G'];
         const rightWhiteKeyLabels = ['N', 'M', ',', '.', '/'];
         
         for (let i = 0; i < rightWhiteKeys.length; i++) {
             const whiteKey = this.createKeyElement('white', `${rightWhiteKeys[i]}${rightOctave}`, rightWhiteKeyLabels[i]);
             rightPianoEl.appendChild(whiteKey);
 
-            if (['A', 'C', 'D'].includes(rightWhiteKeys[i])) {
-                const blackKeyLabels = {'A': 'L', 'C': ';', 'D': '\''};
+            if (['C', 'D', 'F'].includes(rightWhiteKeys[i])) {
+                const blackKeyLabels = {'C': 'L', 'D': ';', 'F': '\''};
                 const blackNote = `${rightWhiteKeys[i]}#`;
                 const blackKey = this.createKeyElement('black', `${blackNote}${rightOctave}`, blackKeyLabels[rightWhiteKeys[i]]);
                  const leftPosition = (i * 47) + 30;
@@ -204,10 +206,10 @@ export class Piano {
                 note = this.blackKeyMap[e.code];
             } else if (this.subKeyboards.left.white[e.code]) {
                 note = this.subKeyboards.left.white[e.code];
-                octaveOffset = 0; // Relative to currentOctave
+                octaveOffset = -1; // Relative to currentOctave
             } else if (this.subKeyboards.left.black[e.code]) {
                 note = this.subKeyboards.left.black[e.code];
-                octaveOffset = 0;
+                octaveOffset = -1;
             } else if (this.subKeyboards.right.white[e.code]) {
                 note = this.subKeyboards.right.white[e.code];
                 octaveOffset = 2; // Relative to currentOctave
@@ -247,10 +249,10 @@ export class Piano {
                 note = this.blackKeyMap[e.code];
             } else if (this.subKeyboards.left.white[e.code]) {
                 note = this.subKeyboards.left.white[e.code];
-                octaveOffset = 0;
+                octaveOffset = -1;
             } else if (this.subKeyboards.left.black[e.code]) {
                 note = this.subKeyboards.left.black[e.code];
-                octaveOffset = 0;
+                octaveOffset = -1;
             } else if (this.subKeyboards.right.white[e.code]) {
                 note = this.subKeyboards.right.white[e.code];
                 octaveOffset = 2;
