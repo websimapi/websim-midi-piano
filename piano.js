@@ -14,11 +14,12 @@ export class Piano {
         this.whiteKeyMap = {
             'KeyQ': 'C', 'KeyW': 'D', 'KeyE': 'E', 'KeyR': 'F', 'KeyT': 'G', 
             'KeyY': 'A', 'KeyU': 'B', 'KeyI': 'C', 'KeyO': 'D', 'KeyP': 'E',
-            'BracketLeft': 'F', 'BracketRight': 'G', 'Backslash': 'A'
+            'BracketLeft': 'F', 'BracketRight': 'G', 'Backslash': 'A',
+            'Numpad7': 'B', 'Home': 'B'
         };
         
         this.blackKeyMap = {
-            'Digit1': 'C#', 'Digit2': 'D#', 'Digit5': 'F#', 'Digit6': 'G#', 'Digit7': 'A#',
+            'Digit2': 'C#', 'Digit3': 'D#', 'Digit5': 'F#', 'Digit6': 'G#', 'Digit7': 'A#',
             'Digit9': 'C#', 'Digit0': 'D#', 'Minus': 'F#', 'Equal': 'G#', 'Backspace': 'A#'
         };
         
@@ -31,8 +32,8 @@ export class Piano {
         pianoElement.innerHTML = '';
         
         // Define keyboard key labels in order for playable keys
-        const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'];
-        const blackKeyLabels = ['1', '2', '5', '6', '7', '9', '0', '-', '=', '⌫'];
+        const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\', '7/Home'];
+        const blackKeyLabels = ['2', '3', '5', '6', '7', '9', '0', '-', '=', '⌫'];
         
         let whiteKeyIndex = 0;
         let blackKeyIndex = 0;
@@ -89,6 +90,20 @@ export class Piano {
                 }
             }
         }
+        
+        // Add the extra white key for Numpad7/Home after the second octave
+        const extraWhiteKey = document.createElement('div');
+        const extraNote = `B${this.currentOctave + 1}`;
+        
+        extraWhiteKey.className = 'piano-key white-key';
+        extraWhiteKey.dataset.note = extraNote;
+        extraWhiteKey.textContent = whiteKeyLabels[whiteKeyIndex] || '';
+        
+        extraWhiteKey.addEventListener('mousedown', () => this.playNote(extraNote));
+        extraWhiteKey.addEventListener('mouseup', () => this.stopNote(extraNote));
+        extraWhiteKey.addEventListener('mouseleave', () => this.stopNote(extraNote));
+        
+        pianoElement.appendChild(extraWhiteKey);
     }
     
     getKeyboardKeyForNote(note, isWhite) {
@@ -106,7 +121,7 @@ export class Piano {
                 this.changeOctave(-1);
                 return;
             }
-            if (e.code === 'Numpad7' || e.code === 'Home') {
+            if (e.code === 'Numpad8' || e.code === 'ArrowUp') {
                 e.preventDefault();
                 this.changeOctave(1);
                 return;
@@ -131,6 +146,11 @@ export class Piano {
                     octaveOffset = 1;
                 }
                 
+                // Special case for the extra white key (Numpad7/Home)
+                if (e.code === 'Numpad7' || e.code === 'Home') {
+                    octaveOffset = 1;
+                }
+                
                 const noteWithOctave = `${note}${this.currentOctave + octaveOffset}`;
                 this.playNote(noteWithOctave);
             }
@@ -151,6 +171,11 @@ export class Piano {
                 const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
                 
                 if (whiteKeyIndex > 6 || blackKeyIndex > 4) {
+                    octaveOffset = 1;
+                }
+                
+                // Special case for the extra white key (Numpad7/Home)
+                if (e.code === 'Numpad7' || e.code === 'Home') {
                     octaveOffset = 1;
                 }
                 
