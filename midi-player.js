@@ -16,6 +16,7 @@ export class MidiPlayer {
         this.lookaheadTime = 5;
         this.lastScheduleTime = 0;
         this.pausedTime = null;
+        this.activeTrackIndices = new Set();
 
         this.midiLoader = new MidiLoader();
         this.canvasManager = new CanvasManager();
@@ -27,7 +28,15 @@ export class MidiPlayer {
         if (this.isPlaying) {
             this.stop();
         }
-        return await this.midiLoader.loadMidi(file, timeOffset);
+        const success = await this.midiLoader.loadMidi(file, timeOffset);
+        if (success) {
+            // By default, enable all tracks
+            const trackInfo = this.midiLoader.getTrackInfo();
+            this.activeTrackIndices.clear();
+            trackInfo.forEach(track => this.activeTrackIndices.add(track.index));
+            return trackInfo;
+        }
+        return null;
     }
 
     updateMidiDelay(timeOffset) {
@@ -44,6 +53,11 @@ export class MidiPlayer {
 
         // Re-process the MIDI with the new delay
         this.midiLoader.applyTimeOffset(timeOffset);
+        
+        // After reprocessing, all tracks should be re-enabled by default
+        const trackInfo = this.midiLoader.getTrackInfo();
+        this.activeTrackIndices.clear();
+        trackInfo.forEach(track => this.activeTrackIndices.add(track.index));
 
         // Reset visualizers and schedulers
         this.fallingNotesRenderer.reset();
@@ -60,6 +74,9 @@ export class MidiPlayer {
         if (stopBtn) {
             stopBtn.disabled = true;
         }
+
+        // Return track info so UI can be updated if needed
+        return trackInfo;
     }
 
     play() {
@@ -131,8 +148,31 @@ export class MidiPlayer {
         }
     }
 
+    setTrackEnabled(trackIndex, isEnabled) {
+        if (isEnabled) {
+            this.activeTrackIndices.add(trackIndex);
+        } else {
+            this.activeTrackIndices.delete(trackIndex);
+
+            if (this.isPlaying || this.pausedTime !== null) {
+                // Remove falling notes for the disabled track
+                this.fallingNotesRenderer.fallingNotes = this.fallingNotesRenderer.fallingNotes.filter(note => {
+                    const isNoteInDisabledTrack = note.track === trackIndex;
+                    if (isNoteInDisabledTrack) {
+                        // If the note was playing, stop it
+                        if (this.activeNotesByFallingNote.has(note.id)) {
+                            this.piano.stopNote(this.activeNotesByFallingNote.get(note.id));
+                            this.activeNotesByFallingNote.delete(note.id);
+                        }
+                    }
+                    return !isNoteInDisabledTrack;
+                });
+            }
+        }
+    }
+
     scheduleInitialNotes() {
-        const allNotes = this.midiLoader.getAllNotes();
+        const allNotes = this.midiLoader.getAllNotes(this.activeTrackIndices);
 
         allNotes.forEach(note => {
             if (note.time <= this.fallingNotesRenderer.fallTime) {
@@ -146,7 +186,7 @@ export class MidiPlayer {
         if (this.currentTime - this.lastScheduleTime < 0.1) return;
         this.lastScheduleTime = this.currentTime;
 
-        const allNotes = this.midiLoader.getAllNotes();
+        const allNotes = this.midiLoader.getAllNotes(this.activeTrackIndices);
         allNotes.forEach(note => {
             this.fallingNotesRenderer.scheduleNote(note, this.currentTime);
         });

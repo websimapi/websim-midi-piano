@@ -36,19 +36,22 @@ export class MidiLoader {
         return true;
     }
     
-    getAllNotes() {
+    getAllNotes(activeTrackIndices) {
         if (!this.midiData) return [];
         
         const allNotes = [];
-        this.midiData.tracks.forEach(track => {
-            track.notes.forEach(note => {
-                allNotes.push({
-                    name: note.name,
-                    time: note.time,
-                    duration: note.duration,
-                    velocity: note.velocity
+        this.midiData.tracks.forEach((track, index) => {
+             if (activeTrackIndices === undefined || activeTrackIndices.has(index)) {
+                track.notes.forEach(note => {
+                    allNotes.push({
+                        name: note.name,
+                        time: note.time,
+                        duration: note.duration,
+                        velocity: note.velocity,
+                        track: index
+                    });
                 });
-            });
+            }
         });
         
         return allNotes.sort((a, b) => a.time - b.time);
@@ -56,5 +59,14 @@ export class MidiLoader {
     
     getDuration() {
         return this.midiData ? this.midiData.duration : 0;
+    }
+
+    getTrackInfo() {
+        if (!this.midiData) return [];
+        return this.midiData.tracks.map((track, index) => ({
+            index: index,
+            name: track.name.trim() || `Track ${index + 1}`,
+            instrument: track.instrument.name
+        }));
     }
 }

@@ -31,7 +31,8 @@ export class FallingNotesRenderer {
             isBlack: note.name.includes('#'),
             played: false,
             released: false,
-            hitAnimationStarted: false
+            hitAnimationStarted: false,
+            track: note.track // Keep track of the note's track
         };
         
         this.fallingNotes.push(fallingNote);

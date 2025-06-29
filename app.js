@@ -24,8 +24,9 @@ class App {
             const newDelay = parseFloat(delaySlider.value);
             delayValueSpan.textContent = newDelay;
             // Update the midi player with the new delay if a file is loaded
-            if (this.midiPlayer) {
-                this.midiPlayer.updateMidiDelay(newDelay);
+            if (this.midiPlayer && this.midiPlayer.midiLoader.midiData) {
+                const trackInfo = this.midiPlayer.updateMidiDelay(newDelay);
+                this.updateTrackControls(trackInfo);
             }
         });
 
@@ -33,13 +34,15 @@ class App {
             const file = e.target.files[0];
             if (file) {
                 const timeOffset = parseFloat(delaySlider.value);
-                const success = await this.midiPlayer.loadMidi(file, timeOffset);
-                if (success) {
+                const trackInfo = await this.midiPlayer.loadMidi(file, timeOffset);
+                if (trackInfo) {
                     playBtn.disabled = false;
                     playBtn.textContent = 'Play';
+                    this.updateTrackControls(trackInfo);
                     console.log('MIDI file loaded successfully');
                 } else {
                     alert('Error loading MIDI file');
+                    this.updateTrackControls([]); // Clear controls on error
                 }
             }
         });
@@ -62,6 +65,40 @@ class App {
             playBtn.disabled = false;
             stopBtn.disabled = true;
             playBtn.textContent = 'Play';
+        });
+    }
+
+    updateTrackControls(tracks) {
+        const trackControlsContainer = document.getElementById('track-controls');
+        trackControlsContainer.innerHTML = ''; // Clear existing controls
+
+        if (!tracks || tracks.length === 0) {
+            return;
+        }
+        
+        const colors = ['#ff6b6b', '#4ecdc4', '#ffc837', '#7b2cbf', '#f77f00', '#00f5d4'];
+
+        tracks.forEach((track, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'track-toggle-btn active'; // Active by default
+            btn.dataset.trackIndex = track.index;
+
+            const icon = document.createElement('div');
+            icon.className = 'track-icon';
+            icon.style.backgroundColor = colors[index % colors.length];
+
+            const label = document.createElement('span');
+            label.textContent = track.name;
+            
+            btn.appendChild(icon);
+            btn.appendChild(label);
+
+            btn.addEventListener('click', () => {
+                const wasActive = btn.classList.toggle('active');
+                this.midiPlayer.setTrackEnabled(track.index, wasActive);
+            });
+
+            trackControlsContainer.appendChild(btn);
         });
     }
 }
