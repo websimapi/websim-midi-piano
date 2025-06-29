@@ -6,6 +6,9 @@ export class Piano {
         this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
         this.activeKeys = new Set();
         
+        this.isLeftShiftDown = false;
+        this.isRightShiftDown = false;
+
         // Piano key layout
         this.whiteKeys = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
         this.blackKeys = ['C#', 'D#', 'F#', 'G#', 'A#'];
@@ -40,7 +43,8 @@ export class Piano {
     
     initializePiano() {
         this.initializeMainPiano();
-        this.initializeSubKeyboards();
+        this.initializeLeftSubKeyboard();
+        this.initializeRightSubKeyboard();
 
         // After rendering, notify the app if a listener is set up
         if (this.onPianoRendered) {
@@ -118,49 +122,80 @@ export class Piano {
     }
 
     initializeSubKeyboards() {
-        // Left Sub-keyboard (octave below main)
+        // This method is now split into two for clarity
+        this.initializeLeftSubKeyboard();
+        this.initializeRightSubKeyboard();
+    }
+
+    initializeLeftSubKeyboard() {
         const leftPianoEl = document.getElementById('left-sub-keyboard');
         leftPianoEl.innerHTML = '';
-        const leftOctave = this.currentOctave - 1; 
+
+        // Add visual shift key
+        const shiftKey = document.createElement('div');
+        shiftKey.id = 'left-shift-key';
+        shiftKey.className = 'piano-key white-key function-key';
+        if (this.isLeftShiftDown) {
+            shiftKey.classList.add('active');
+        }
+        shiftKey.textContent = 'L-SHIFT';
+        leftPianoEl.appendChild(shiftKey);
+        
+        const octaveShift = this.isLeftShiftDown ? 1 : 0;
+        const leftOctave = this.currentOctave - 1 - octaveShift;
         const leftWhiteKeys = ['E', 'F', 'G', 'A', 'B'];
         const leftWhiteKeyLabels = ['Z', 'X', 'C', 'V', 'B'];
 
         for (let i = 0; i < leftWhiteKeys.length; i++) {
-            const whiteKey = this.createKeyElement('white', `${leftWhiteKeys[i]}${leftOctave}`, leftWhiteKeyLabels[i]);
+            const note = `${leftWhiteKeys[i]}${leftOctave}`;
+            const whiteKey = this.createKeyElement('white', note, leftWhiteKeyLabels[i]);
             leftPianoEl.appendChild(whiteKey);
 
             if (['F', 'G', 'A'].includes(leftWhiteKeys[i])) {
                  const blackKeyLabels = {'F': 'S', 'G': 'D', 'A': 'G'};
-                 const blackNote = `${leftWhiteKeys[i]}#`;
-                 const blackKey = this.createKeyElement('black', `${blackNote}${leftOctave}`, blackKeyLabels[leftWhiteKeys[i]]);
-                 const blackKeyIndex = ['F', 'G', 'A'].indexOf(leftWhiteKeys[i]);
-                 const whiteKeyIndexForPosition = ['E', 'F', 'G', 'A', 'B'].indexOf(leftWhiteKeys[i]);
-                 const leftPosition = (whiteKeyIndexForPosition * 47) + 30;
+                 const blackNote = `${leftWhiteKeys[i]}#${leftOctave}`;
+                 const blackKey = this.createKeyElement('black', blackNote, blackKeyLabels[leftWhiteKeys[i]]);
+                 const whiteKeyIndexForPosition = leftWhiteKeys.indexOf(leftWhiteKeys[i]);
+                 const leftPosition = (whiteKeyIndexForPosition * 47) + 30 + 47; // +47 to offset for shift key
                  blackKey.style.left = `${leftPosition}px`;
                  leftPianoEl.appendChild(blackKey);
             }
         }
+    }
 
-        // Right Sub-keyboard (octave above main)
+    initializeRightSubKeyboard() {
         const rightPianoEl = document.getElementById('right-sub-keyboard');
         rightPianoEl.innerHTML = '';
-        const rightOctave = this.currentOctave + 2; // Notes after the second octave of main keyboard
+        
+        const octaveShift = this.isRightShiftDown ? 1 : 0;
+        const rightOctave = this.currentOctave + 2 + octaveShift;
         const rightWhiteKeys = ['C', 'D', 'E', 'F', 'G'];
         const rightWhiteKeyLabels = ['N', 'M', ',', '.', '/'];
         
         for (let i = 0; i < rightWhiteKeys.length; i++) {
-            const whiteKey = this.createKeyElement('white', `${rightWhiteKeys[i]}${rightOctave}`, rightWhiteKeyLabels[i]);
+            const note = `${rightWhiteKeys[i]}${rightOctave}`;
+            const whiteKey = this.createKeyElement('white', note, rightWhiteKeyLabels[i]);
             rightPianoEl.appendChild(whiteKey);
 
             if (['C', 'D', 'F'].includes(rightWhiteKeys[i])) {
                 const blackKeyLabels = {'C': 'L', 'D': ';', 'F': '\''};
-                const blackNote = `${rightWhiteKeys[i]}#`;
-                const blackKey = this.createKeyElement('black', `${blackNote}${rightOctave}`, blackKeyLabels[rightWhiteKeys[i]]);
+                const blackNote = `${rightWhiteKeys[i]}#${rightOctave}`;
+                const blackKey = this.createKeyElement('black', blackNote, blackKeyLabels[rightWhiteKeys[i]]);
                  const leftPosition = (i * 47) + 30;
                  blackKey.style.left = `${leftPosition}px`;
                 rightPianoEl.appendChild(blackKey);
             }
         }
+
+        // Add visual shift key
+        const shiftKey = document.createElement('div');
+        shiftKey.id = 'right-shift-key';
+        shiftKey.className = 'piano-key white-key function-key';
+        if (this.isRightShiftDown) {
+            shiftKey.classList.add('active');
+        }
+        shiftKey.textContent = 'R-SHIFT';
+        rightPianoEl.appendChild(shiftKey);
     }
 
     createKeyElement(type, note, label) {
@@ -184,6 +219,24 @@ export class Piano {
         document.addEventListener('keydown', (e) => {
             if (e.repeat) return;
             
+            // Handle Shift keys
+            if (e.code === 'ShiftLeft') {
+                e.preventDefault();
+                if (!this.isLeftShiftDown) {
+                    this.isLeftShiftDown = true;
+                    this.initializeLeftSubKeyboard();
+                }
+                return;
+            }
+            if (e.code === 'ShiftRight') {
+                e.preventDefault();
+                if (!this.isRightShiftDown) {
+                    this.isRightShiftDown = true;
+                    this.initializeRightSubKeyboard();
+                }
+                return;
+            }
+
             // Handle octave changes
             if (e.code === 'Tab') {
                 e.preventDefault();
@@ -206,16 +259,16 @@ export class Piano {
                 note = this.blackKeyMap[e.code];
             } else if (this.subKeyboards.left.white[e.code]) {
                 note = this.subKeyboards.left.white[e.code];
-                octaveOffset = -1; // Relative to currentOctave
+                octaveOffset = this.isLeftShiftDown ? -2 : -1; // -1 for normal, -2 for shifted
             } else if (this.subKeyboards.left.black[e.code]) {
                 note = this.subKeyboards.left.black[e.code];
-                octaveOffset = -1;
+                octaveOffset = this.isLeftShiftDown ? -2 : -1;
             } else if (this.subKeyboards.right.white[e.code]) {
                 note = this.subKeyboards.right.white[e.code];
-                octaveOffset = 2; // Relative to currentOctave
+                octaveOffset = this.isRightShiftDown ? 3 : 2; // +2 for normal, +3 for shifted
             } else if (this.subKeyboards.right.black[e.code]) {
                 note = this.subKeyboards.right.black[e.code];
-                octaveOffset = 2;
+                octaveOffset = this.isRightShiftDown ? 3 : 2;
             }
             
             if (note) {
@@ -240,6 +293,20 @@ export class Piano {
         });
         
         document.addEventListener('keyup', (e) => {
+            // Handle Shift keys
+            if (e.code === 'ShiftLeft') {
+                e.preventDefault();
+                this.isLeftShiftDown = false;
+                this.initializeLeftSubKeyboard();
+                return;
+            }
+            if (e.code === 'ShiftRight') {
+                e.preventDefault();
+                this.isRightShiftDown = false;
+                this.initializeRightSubKeyboard();
+                return;
+            }
+
             let note = null;
             let octaveOffset = 0;
             
@@ -249,16 +316,20 @@ export class Piano {
                 note = this.blackKeyMap[e.code];
             } else if (this.subKeyboards.left.white[e.code]) {
                 note = this.subKeyboards.left.white[e.code];
-                octaveOffset = -1;
+                octaveOffset = -1; // Stop the non-shifted note
+                this.stopNote(`${note}${this.currentOctave - 2}`); // Also stop the shifted note
             } else if (this.subKeyboards.left.black[e.code]) {
                 note = this.subKeyboards.left.black[e.code];
                 octaveOffset = -1;
+                this.stopNote(`${note}${this.currentOctave - 2}`);
             } else if (this.subKeyboards.right.white[e.code]) {
                 note = this.subKeyboards.right.white[e.code];
                 octaveOffset = 2;
+                this.stopNote(`${note}${this.currentOctave + 3}`);
             } else if (this.subKeyboards.right.black[e.code]) {
                 note = this.subKeyboards.right.black[e.code];
                 octaveOffset = 2;
+                this.stopNote(`${note}${this.currentOctave + 3}`);
             }
             
             if (note) {

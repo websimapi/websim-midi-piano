@@ -42,6 +42,11 @@ body {
     flex-wrap: wrap;
 }
 
+.shift-info {
+    text-align: center;
+    opacity: 0.7;
+}
+
 .file-input {
     padding: 10px;
     border: 2px solid rgba(255, 255, 255, 0.3);
@@ -221,6 +226,16 @@ body {
     transform: translateY(2px);
 }
 
+.function-key {
+    opacity: 0.7;
+    cursor: default !important;
+}
+
+.function-key.active {
+    background: linear-gradient(to bottom, #ffc837, #ff8008); /* Gold/Orange color for active function key */
+    color: white;
+}
+
 .black-key {
     width: 40px;
     height: 120px;
@@ -246,11 +261,6 @@ body {
     background: linear-gradient(to bottom, #ff6b6b 0%, #ee5a52 100%);
     color: white;
     transform: translateY(2px);
-}
-
-.function-key {
-    opacity: 0.7;
-    cursor: default !important;
 }
 
 .keyboard-guide {

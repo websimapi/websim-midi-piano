@@ -234,6 +234,9 @@ export class MidiPlayer {
                 note.hitAnimationStarted = true;
             }
 
+            // Also manage shift key highlighting for out-of-range notes
+            this.updateShiftKeyHighlight(note.name);
+
             // Release note after duration with more generous timing tolerance
             if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
                 if (this.activeNotesByFallingNote.has(note.id)) {
@@ -277,6 +280,43 @@ export class MidiPlayer {
             // After stopping, reactivate the play button.
             document.getElementById('play-btn').disabled = this.midiData === null;
             document.getElementById('stop-btn').disabled = true;
+        }
+    }
+    
+    updateShiftKeyHighlight(noteName) {
+        if (!this.piano) return;
+
+        const noteOctave = parseInt(noteName.match(/\d+$/)[0]);
+        const mainOctave = this.piano.currentOctave;
+
+        // Determine if note falls into a range that requires shift
+        const isLeftShiftNote = noteOctave < mainOctave - 1;
+        const isRightShiftNote = noteOctave > mainOctave + 2;
+
+        const leftShiftKey = document.getElementById('left-shift-key');
+        const rightShiftKey = document.getElementById('right-shift-key');
+
+        if (leftShiftKey) {
+            if (isLeftShiftNote) {
+                leftShiftKey.classList.add('active');
+            } else {
+                // Only remove if no other note requires it
+                const needsLeftShift = this.fallingNotes.some(n => n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) < mainOctave - 1);
+                if (!needsLeftShift) {
+                    leftShiftKey.classList.remove('active');
+                }
+            }
+        }
+        
+        if (rightShiftKey) {
+            if (isRightShiftNote) {
+                rightShiftKey.classList.add('active');
+            } else {
+                const needsRightShift = this.fallingNotes.some(n => n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) > mainOctave + 2);
+                 if (!needsRightShift) {
+                    rightShiftKey.classList.remove('active');
+                }
+            }
         }
     }
     
