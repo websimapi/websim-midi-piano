@@ -262,6 +262,10 @@ export class MidiPlayer {
         
         // Update and draw falling notes
         this.fallingNotes = this.fallingNotes.filter(note => {
+            // Remove falling-note entry as soon as its play/release cycle (hit animation) finishes
+            if (note.released) {
+                return false;
+            }
             // Calculate y position based on current time for perfect sync
             const timeToHit = note.time - this.currentTime;
             
@@ -269,7 +273,7 @@ export class MidiPlayer {
             note.y = note.targetY - (timeToHit * this.noteSpeed);
 
             // Play note when it reaches the right time (not position)
-            if (!note.played && this.currentTime >= note.time - 0.05) { // Small tolerance
+            if (!note.played && this.currentTime >= note.time - 0.05) {
                 this.piano.playNote(note.name);
                 note.played = true;
                 this.activeNotesByFallingNote.set(note.id, note.name);
@@ -298,8 +302,6 @@ export class MidiPlayer {
 
             // Remove note if it's far below the screen
             const shouldKeep = note.y < this.canvas.height + 50;
-            
-            // Clean up tracking if note is being removed
             if (!shouldKeep && this.activeNotesByFallingNote.has(note.id)) {
                 this.piano.stopNote(note.name);
                 this.activeNotesByFallingNote.delete(note.id);
