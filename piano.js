@@ -182,7 +182,10 @@ export class Piano {
         // The keys L-CTRL, L-SHIFT, Z, X, C, V, B, N, M, ',', '.', '/' should map to notes below the main keyboard.
         const whiteKeyCodes = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'];
         const whiteKeyLabels = ['L-CTRL', 'L-SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
-        
+        const blackKeyLabels = ['S', 'D', 'G', 'L', ';', "'"];
+        const blackKeyCodes = ['KeyS', 'KeyD', 'KeyG', 'KeyL', 'Semicolon', 'Quote'];
+        let blackKeyIndex = 0;
+
         // This is the correct sequence of notes ascending from L-CTRL to /.
         // If main 'Q' is C4, then '/' is B3. The sequence descends from there.
         const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -205,7 +208,11 @@ export class Piano {
                  const blackNoteName = `${noteName}#`;
                  const blackNote = `${blackNoteName}${currentOctave}`;
                  
-                 const blackKey = this.createKeyElement('black', blackNote, '', null); // No direct key mapping
+                 const label = blackKeyLabels[blackKeyIndex] || '';
+                 const code = blackKeyCodes[blackKeyIndex] || null;
+                 const blackKey = this.createKeyElement('black', blackNote, label, code);
+                 blackKeyIndex++;
+
                  // Position needs to account for the key's position
                  // white key width 30px, margin 1px -> 31px total
                  // black key width 20px
@@ -239,6 +246,8 @@ export class Piano {
             { key: 'NumpadDecimal', label: '.', code: 'NumpadDecimal' }
         ];
         
+        const blackKeyLabels = ['N4', 'N6', 'N-ADD', 'N-SUB', 'N-MUL'];
+        let blackKeyIndex = 0;
         const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
         // Correctly handle the functional R-SHIFT key at the start
@@ -262,11 +271,13 @@ export class Piano {
 
             if (['C', 'D', 'F', 'G', 'A'].includes(noteName)) {
                 const blackNote = `${noteName}#${startOctave}`;
-                const blackKey = this.createKeyElement('black', blackNote, '', null); // No keyboard mapping for these
+                const label = blackKeyLabels[blackKeyIndex] || '';
+                const blackKey = this.createKeyElement('black', blackNote, label, null); // No keyboard mapping for these
+                blackKeyIndex++;
+
                 // Adjust left position to account for R-SHIFT key
                 // white key width 30px, margin 1px -> 31px total
                 // black key width 20px
-                // left = (i * 31) + 30 - (20 / 2) = i * 31 + 20
                 const leftPosition = (i * 31) + 20;
                 blackKey.style.left = `${leftPosition}px`;
                 rightPianoEl.appendChild(blackKey);
