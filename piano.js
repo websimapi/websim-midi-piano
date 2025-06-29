@@ -5,7 +5,6 @@ export class Piano {
         this.currentOctave = 4;
         this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
         this.activeKeys = new Set();
-        this.activeKeyboardNotes = {}; // Map from event.code to note name
         
         this.isLeftShiftDown = false;
         this.isRightShiftDown = false;
@@ -218,8 +217,7 @@ export class Piano {
     
     setupKeyboardListeners() {
         document.addEventListener('keydown', (e) => {
-            // Prevent note re-triggering on key hold and ignore if already playing
-            if (e.repeat || this.activeKeyboardNotes[e.code]) return;
+            if (e.repeat) return;
             
             // Handle Shift keys
             if (e.code === 'ShiftLeft') {
@@ -254,33 +252,28 @@ export class Piano {
             // Handle note playing
             let note = null;
             let octaveOffset = 0;
-            let isSubKeyboard = false;
             
             if (this.whiteKeyMap[e.code]) {
                 note = this.whiteKeyMap[e.code];
             } else if (this.blackKeyMap[e.code]) {
                 note = this.blackKeyMap[e.code];
             } else if (this.subKeyboards.left.white[e.code]) {
-                isSubKeyboard = true;
                 note = this.subKeyboards.left.white[e.code];
-                octaveOffset = this.isLeftShiftDown ? -2 : -1;
+                octaveOffset = this.isLeftShiftDown ? -2 : -1; // -1 for normal, -2 for shifted
             } else if (this.subKeyboards.left.black[e.code]) {
-                isSubKeyboard = true;
                 note = this.subKeyboards.left.black[e.code];
                 octaveOffset = this.isLeftShiftDown ? -2 : -1;
             } else if (this.subKeyboards.right.white[e.code]) {
-                isSubKeyboard = true;
                 note = this.subKeyboards.right.white[e.code];
-                octaveOffset = this.isRightShiftDown ? 3 : 2;
+                octaveOffset = this.isRightShiftDown ? 3 : 2; // +2 for normal, +3 for shifted
             } else if (this.subKeyboards.right.black[e.code]) {
-                isSubKeyboard = true;
                 note = this.subKeyboards.right.black[e.code];
                 octaveOffset = this.isRightShiftDown ? 3 : 2;
             }
             
             if (note) {
                 // Determine octave based on key position for main keyboard
-                if (!isSubKeyboard) {
+                if(this.whiteKeyMap[e.code] || this.blackKeyMap[e.code]) {
                     const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
                     const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
 
@@ -295,7 +288,6 @@ export class Piano {
                 }
                 
                 const noteWithOctave = `${note}${this.currentOctave + octaveOffset}`;
-                this.activeKeyboardNotes[e.code] = noteWithOctave; // Track the note
                 this.playNote(noteWithOctave);
             }
         });
@@ -304,51 +296,59 @@ export class Piano {
             // Handle Shift keys
             if (e.code === 'ShiftLeft') {
                 e.preventDefault();
-                // Stop any notes that were played with left shift
-                const leftSubKeys = [
-                    ...Object.keys(this.subKeyboards.left.white), 
-                    ...Object.keys(this.subKeyboards.left.black)
-                ];
-                for (const keyCode in this.activeKeyboardNotes) {
-                    if(leftSubKeys.includes(keyCode)) {
-                        const noteToStop = this.activeKeyboardNotes[keyCode];
-                         if (noteToStop) {
-                            this.stopNote(noteToStop);
-                            delete this.activeKeyboardNotes[keyCode];
-                        }
-                    }
-                }
-
                 this.isLeftShiftDown = false;
                 this.initializeLeftSubKeyboard();
                 return;
             }
             if (e.code === 'ShiftRight') {
                 e.preventDefault();
-                 // Stop any notes that were played with right shift
-                 const rightSubKeys = [
-                    ...Object.keys(this.subKeyboards.right.white), 
-                    ...Object.keys(this.subKeyboards.right.black)
-                ];
-                 for (const keyCode in this.activeKeyboardNotes) {
-                    if(rightSubKeys.includes(keyCode)) {
-                        const noteToStop = this.activeKeyboardNotes[keyCode];
-                        if (noteToStop) {
-                            this.stopNote(noteToStop);
-                            delete this.activeKeyboardNotes[keyCode];
-                        }
-                    }
-                }
                 this.isRightShiftDown = false;
                 this.initializeRightSubKeyboard();
                 return;
             }
 
-            // Stop the note that was started by this key
-            const noteToStop = this.activeKeyboardNotes[e.code];
-            if (noteToStop) {
-                this.stopNote(noteToStop);
-                delete this.activeKeyboardNotes[e.code];
+            let note = null;
+            let octaveOffset = 0;
+            
+            if (this.whiteKeyMap[e.code]) {
+                note = this.whiteKeyMap[e.code];
+            } else if (this.blackKeyMap[e.code]) {
+                note = this.blackKeyMap[e.code];
+            } else if (this.subKeyboards.left.white[e.code]) {
+                note = this.subKeyboards.left.white[e.code];
+                octaveOffset = -1; // Stop the non-shifted note
+                this.stopNote(`${note}${this.currentOctave - 2}`); // Also stop the shifted note
+            } else if (this.subKeyboards.left.black[e.code]) {
+                note = this.subKeyboards.left.black[e.code];
+                octaveOffset = -1;
+                this.stopNote(`${note}${this.currentOctave - 2}`);
+            } else if (this.subKeyboards.right.white[e.code]) {
+                note = this.subKeyboards.right.white[e.code];
+                octaveOffset = 2;
+                this.stopNote(`${note}${this.currentOctave + 3}`);
+            } else if (this.subKeyboards.right.black[e.code]) {
+                note = this.subKeyboards.right.black[e.code];
+                octaveOffset = 2;
+                this.stopNote(`${note}${this.currentOctave + 3}`);
+            }
+            
+            if (note) {
+                if(this.whiteKeyMap[e.code] || this.blackKeyMap[e.code]) {
+                    const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
+                    const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
+    
+                    // Numpad7 and Home are part of the whiteKeyMap but should be handled as a single logical key position
+                    const isLastWhiteKey = e.code === 'Numpad7' || e.code === 'Home';
+                    
+                    if (whiteKeyIndex > 6 || blackKeyIndex > 4 || isLastWhiteKey) {
+                        octaveOffset = 1;
+                    } else {
+                        octaveOffset = 0;
+                    }
+                }
+                
+                const noteWithOctave = `${note}${this.currentOctave + octaveOffset}`;
+                this.stopNote(noteWithOctave);
             }
         });
     }
@@ -370,7 +370,12 @@ export class Piano {
             }
             this.activeKeys.add(note);
             this.synth.triggerAttack(note);
+            
+            // Always try to highlight the key if it exists, but don't require it for audio
             this.highlightKey(note, true);
+            
+            // For MIDI playback, determine if we need to show shift keys as active
+            this.updateShiftKeysForNote(note, true);
         }
     }
     
@@ -379,6 +384,54 @@ export class Piano {
             this.activeKeys.delete(note);
             this.synth.triggerRelease(note);
             this.highlightKey(note, false);
+            
+            // Update shift key states when note stops
+            this.updateShiftKeysForNote(note, false);
+        }
+    }
+    
+    updateShiftKeysForNote(note, isPlaying) {
+        // Extract octave from note name
+        const noteMatch = note.match(/^([A-G]#?)(\d+)$/);
+        if (!noteMatch) return;
+        
+        const octave = parseInt(noteMatch[2]);
+        const mainOctave = this.currentOctave;
+        
+        // Determine if this note would require shift keys
+        const isLeftShiftNote = octave < mainOctave - 1;
+        const isRightShiftNote = octave > mainOctave + 2;
+        
+        const leftShiftKey = document.getElementById('left-shift-key');
+        const rightShiftKey = document.getElementById('right-shift-key');
+        
+        if (isPlaying) {
+            if (isLeftShiftNote && leftShiftKey) {
+                leftShiftKey.classList.add('active');
+            }
+            if (isRightShiftNote && rightShiftKey) {
+                rightShiftKey.classList.add('active');
+            }
+        } else {
+            // Only remove active state if no other notes need the shift
+            if (isLeftShiftNote && leftShiftKey) {
+                const needsLeftShift = Array.from(this.activeKeys).some(activeNote => {
+                    const match = activeNote.match(/^([A-G]#?)(\d+)$/);
+                    return match && parseInt(match[2]) < mainOctave - 1;
+                });
+                if (!needsLeftShift) {
+                    leftShiftKey.classList.remove('active');
+                }
+            }
+            if (isRightShiftNote && rightShiftKey) {
+                const needsRightShift = Array.from(this.activeKeys).some(activeNote => {
+                    const match = activeNote.match(/^([A-G]#?)(\d+)$/);
+                    return match && parseInt(match[2]) > mainOctave + 2;
+                });
+                if (!needsRightShift) {
+                    rightShiftKey.classList.remove('active');
+                }
+            }
         }
     }
     
