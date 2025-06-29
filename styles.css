@@ -216,6 +216,10 @@ body {
     border-radius: 8px; 
 }
 
+#left-sub-keyboard-container {
+    order: -1;
+}
+
 .sub-keyboard-container .piano {
     padding: 5px;
 }
@@ -413,6 +417,9 @@ body {
         bottom: 10px;
         justify-content: center;
         width: 100%;
+        display: flex; /* Ensure this is flex for gap to work */
+        gap: 2px;
+        align-items: flex-end;
     }
 
     .sub-keyboard-container {
