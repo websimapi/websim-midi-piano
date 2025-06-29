@@ -402,7 +402,7 @@ body {
 
     #main-piano-container {
         position: absolute;
-        bottom: 45%; 
+        top: 30%;
         left: 50%;
         transform: translateX(-50%);
         width: auto;
