@@ -1,34 +1,26 @@
 import * as Tone from 'tonejs';
-import { KeyboardConfig } from './keyboard-config.js';
+import { PIANO_CONFIG } from './piano-config.js';
 import { PianoRenderer } from './piano-renderer.js';
-import { AudioEngine } from './audio-engine.js';
+import { PianoKeyboardHandler } from './piano-keyboard-handler.js';
 
 export class Piano {
     constructor() {
         this.currentOctave = 4;
+        this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
+        this.activeKeys = new Set();
         this.isRightShiftDown = false;
-        
+
         // Initialize components
-        this.audioEngine = new AudioEngine();
-        this.renderer = new PianoRenderer(
-            this.currentOctave, 
-            this.isRightShiftDown,
-            {
-                onNotePlay: (note) => this.playNote(note),
-                onNoteStop: (note) => this.stopNote(note)
-            }
-        );
+        this.renderer = new PianoRenderer(this);
+        this.keyboardHandler = new PianoKeyboardHandler(this);
         
         this.initializePiano();
-        this.setupKeyboardListeners();
     }
 
-    get activeKeys() {
-        return this.audioEngine.getActiveKeys();
-    }
-    
     initializePiano() {
-        this.renderer.renderAllKeyboards();
+        this.renderer.initializeMainPiano();
+        this.renderer.initializeLeftSubKeyboard();
+        this.renderer.initializeRightSubKeyboard();
 
         // After rendering, notify the app if a listener is set up
         if (this.onPianoRendered) {
@@ -36,91 +28,47 @@ export class Piano {
         }
     }
     
-    setupKeyboardListeners() {
-        document.addEventListener('keydown', (e) => {
-            if (e.repeat) return;
-            
-            // Prevent default for keys we handle to avoid browser actions (like find on '/')
-            const handledKeys = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'Tab', 'NumpadEnter', 'Numpad8'];
-            if (handledKeys.includes(e.code)) {
-                e.preventDefault();
-            }
-
-            // Handle Shift keys first
-            if (e.code === 'NumpadEnter') {
-                document.getElementById('numpad-enter-key')?.classList.add('active');
-                if (!this.isRightShiftDown) {
-                    this.isRightShiftDown = true;
-                    this.renderer.updateRightShiftState(this.isRightShiftDown);
-                    this.renderer.renderRightSubKeyboard();
-                }
-                return;
-            }
-
-            // Handle octave changes
-            if (e.code === 'Tab') {
-                this.changeOctave(-1);
-                return;
-            }
-            if (e.code === 'Numpad8') { 
-                this.changeOctave(1);
-                return;
-            }
-            
-            // Find the key element by its code and play its note
-            const keyEl = document.querySelector(`.piano [data-code="${e.code}"]`);
-            if (keyEl && keyEl.dataset.note) {
-                 this.playNote(keyEl.dataset.note);
-            }
-        });
-        
-        document.addEventListener('keyup', (e) => {
-            // Handle Shift keys
-            if (e.code === 'NumpadEnter') {
-                e.preventDefault();
-                document.getElementById('numpad-enter-key')?.classList.remove('active');
-                this.isRightShiftDown = false;
-                this.renderer.updateRightShiftState(this.isRightShiftDown);
-                this.renderer.renderRightSubKeyboard();
-                return;
-            }
-
-            // Find the key element by its code and stop its note
-            const keyEl = document.querySelector(`.piano [data-code="${e.code}"]`);
-            if (keyEl && keyEl.dataset.note) {
-                this.stopNote(keyEl.dataset.note);
-            }
-        });
-    }
-    
     changeOctave(direction) {
         const newOctave = this.currentOctave + direction;
         if (newOctave >= 1 && newOctave <= 7) {
             this.currentOctave = newOctave;
-            this.renderer.updateOctave(this.currentOctave);
             this.initializePiano();
             document.getElementById('current-octave').textContent = this.currentOctave;
         }
     }
     
-    async playNote(note) {
-        if (!note) return;
-        
-        // Start audio context on first user interaction
-        await this.audioEngine.initializeAudio();
-        
-        const wasPlayed = this.audioEngine.playNote(note);
-        if (wasPlayed) {
-            this.renderer.highlightKey(note, true);
+    playNote(note) {
+        if (!this.activeKeys.has(note)) {
+            // Start audio context on first user interaction
+            if (Tone.context.state !== 'running') {
+                Tone.context.resume();
+            }
+            this.activeKeys.add(note);
+            this.synth.triggerAttack(note);
+            this.highlightKey(note, true);
         }
     }
     
     stopNote(note) {
-        if (!note) return;
-        
-        const wasStopped = this.audioEngine.stopNote(note);
-        if (wasStopped) {
-            this.renderer.highlightKey(note, false);
+        if (this.activeKeys.has(note)) {
+            this.activeKeys.delete(note);
+            this.synth.triggerRelease(note);
+            this.highlightKey(note, false);
+        }
+    }
+    
+    highlightKey(note, active) {
+        const keyElement = document.querySelector(`[data-note="${note}"]`);
+        if (keyElement) {
+            // Clear any existing fill animation styles
+            keyElement.style.background = ''; 
+            keyElement.style.transition = '';
+
+            if (active) {
+                keyElement.classList.add('active');
+            } else {
+                keyElement.classList.remove('active');
+            }
         }
     }
     

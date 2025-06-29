@@ -277,6 +277,40 @@ body {
     transform: translateY(2px);
 }
 
+.keyboard-guide {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 20px;
+    text-align: center;
+    backdrop-filter: blur(5px);
+}
+
+.keyboard-guide h3 {
+    margin-bottom: 15px;
+    color: #4ecdc4;
+}
+
+.key-mapping {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+}
+
+.white-keys, .black-keys {
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.white-keys {
+    color: #4ecdc4;
+}
+
+.black-keys {
+    color: #ff6b6b;
+}
+
 @media (max-width: 768px) {
     .piano {
         transform: scale(0.7);
