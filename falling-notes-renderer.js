@@ -5,7 +5,7 @@ export class FallingNotesRenderer {
         this.scheduledNotes = new Set();
         this.nextNoteId = 0;
         this.noteSpeed = 80;
-        this.fallTime = 5;
+        this.fallTime = 8;
     }
     
     createFallingNote(note) {
