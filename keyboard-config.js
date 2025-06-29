@@ -70,7 +70,7 @@ export class KeyboardConfig {
             whiteKeyLabels: ['L-CTRL', 'L-SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'],
             blackKeyLabels: ['A', 'S', 'D', 'G', 'H', 'K', 'L', ';'],
             blackKeyCodes: ['KeyA', 'KeyS', 'KeyD', 'KeyG', 'KeyH', 'KeyK', 'KeyL', 'Semicolon'],
-            notes: ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B']
+            notes: ['G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D']
         };
     }
 
@@ -97,7 +97,7 @@ export class KeyboardConfig {
                 { label: 'N9', code: 'Numpad9' },
                 { label: 'N/', code: 'NumpadDivide' }
             ],
-            notes: ['D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E']
+            notes: ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D']
         };
     }
 

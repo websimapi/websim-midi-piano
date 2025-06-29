@@ -26,20 +26,20 @@ export class KeyboardMapping {
             },
             leftSub: {
                 white: {
-                    'ControlLeft': 'E', 'ShiftLeft': 'F', 'KeyZ': 'G', 'KeyX': 'A', 'KeyC': 'B',
-                    'KeyV': 'C', 'KeyB': 'D', 'KeyN': 'E', 'KeyM': 'F', 'Comma': 'G',
-                    'Period': 'A', 'Slash': 'B'
+                    'ControlLeft': 'G', 'ShiftLeft': 'A', 'KeyZ': 'B', 'KeyX': 'C', 'KeyC': 'D',
+                    'KeyV': 'E', 'KeyB': 'F', 'KeyN': 'G', 'KeyM': 'A', 'Comma': 'B',
+                    'Period': 'C', 'Slash': 'D'
                 },
                 black: {
-                    'KeyA': 'F#', 'KeyS': 'G#', 'KeyD': 'A#', 'KeyG': 'C#', 'KeyH': 'D#',
-                    'KeyK': 'F#', 'KeyL': 'G#', 'Semicolon': 'A#'
+                    'KeyA': 'G#', 'KeyS': 'A#', 'KeyD': 'C#', 'KeyG': 'D#', 'KeyH': 'F#',
+                    'KeyK': 'G#', 'KeyL': 'A#', 'Semicolon': 'C#'
                 }
             },
             rightSub: {
                 white: {
-                    'ArrowUp': 'D', 'Numpad1': 'E', 'Numpad2': 'F', 'Numpad3': 'G',
-                    'ArrowLeft': 'A', 'ArrowDown': 'B', 'ArrowRight': 'C',
-                    'Numpad0': 'D', 'NumpadDecimal': 'E'
+                    'ArrowUp': 'C', 'Numpad1': 'D', 'Numpad2': 'E', 'Numpad3': 'F',
+                    'ArrowLeft': 'G', 'ArrowDown': 'A', 'ArrowRight': 'B',
+                    'Numpad0': 'C', 'NumpadDecimal': 'D'
                 },
                 black: {
                     'Numpad4': 'C#', 'Numpad5': 'D#', 'NumpadAdd': 'F#', 'NumpadSubtract': 'G#',
