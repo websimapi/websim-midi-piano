@@ -15,6 +15,7 @@ export class MidiPlayer {
         this.noteSpeed = 80; // pixels per second
         this.lookaheadTime = 5; // seconds to look ahead for notes
         this.fallTime = 3; // seconds for notes to fall from top to piano
+        this.lastScheduleTime = 0; // Track last time we scheduled notes
         
         this.setupCanvas();
     }
@@ -47,12 +48,13 @@ export class MidiPlayer {
         if (!this.midiData || this.isPlaying) return;
         
         this.isPlaying = true;
-        this.startTime = Date.now();
+        this.startTime = performance.now(); // Use high-resolution timer
         this.currentTime = 0;
         this.fallingNotes = [];
-        this.scheduledNotes.clear(); // Clear scheduled notes tracking
+        this.scheduledNotes.clear();
+        this.lastScheduleTime = 0;
         
-        this.scheduleNotes();
+        this.scheduleInitialNotes();
         this.animate();
     }
     
@@ -75,7 +77,7 @@ export class MidiPlayer {
         }
     }
     
-    scheduleNotes() {
+    scheduleInitialNotes() {
         if (!this.midiData) return;
         
         // Get all notes from all tracks
@@ -94,13 +96,42 @@ export class MidiPlayer {
         // Sort notes by time
         allNotes.sort((a, b) => a.time - b.time);
         
-        // Schedule notes for falling animation
+        // Schedule notes that should start falling now
+        allNotes.forEach(note => {
+            if (note.time <= this.fallTime) {
+                this.createFallingNote(note);
+                this.scheduledNotes.add(`${note.name}-${note.time}`);
+            }
+        });
+    }
+    
+    scheduleNotes() {
+        if (!this.midiData) return;
+        
+        // Only schedule new notes periodically to avoid performance issues
+        if (this.currentTime - this.lastScheduleTime < 0.1) return;
+        this.lastScheduleTime = this.currentTime;
+        
+        // Get all notes from all tracks
+        const allNotes = [];
+        this.midiData.tracks.forEach(track => {
+            track.notes.forEach(note => {
+                allNotes.push({
+                    name: note.name,
+                    time: note.time,
+                    duration: note.duration,
+                    velocity: note.velocity
+                });
+            });
+        });
+        
+        // Schedule notes that should start falling soon
         allNotes.forEach(note => {
             const noteKey = `${note.name}-${note.time}`;
-            // Only schedule notes that are within lookahead time and haven't been scheduled
-            if (note.time >= this.currentTime - this.fallTime && 
-                note.time <= this.currentTime + this.lookaheadTime && 
-                !this.scheduledNotes.has(noteKey)) {
+            const timeTillNote = note.time - this.currentTime;
+            
+            // Schedule note if it should start falling soon and hasn't been scheduled
+            if (timeTillNote <= this.fallTime && timeTillNote > -0.1 && !this.scheduledNotes.has(noteKey)) {
                 this.createFallingNote(note);
                 this.scheduledNotes.add(noteKey);
             }
@@ -111,19 +142,20 @@ export class MidiPlayer {
         const keyPosition = this.getKeyPosition(note.name);
         if (keyPosition === null) return;
         
-        // Calculate note height based on duration (minimum 20px, scale with duration)
-        const minHeight = 20;
-        const durationHeight = Math.max(minHeight, note.duration * 50);
+        // Calculate note height based on duration
+        const minHeight = 30;
+        const maxHeight = 100;
+        const durationHeight = Math.min(maxHeight, Math.max(minHeight, note.duration * 40));
         
-        // Calculate starting Y position so note arrives exactly on time
+        // Calculate starting Y position for precise timing
         const timeUntilPlay = note.time - this.currentTime;
-        const startY = -(this.fallTime - timeUntilPlay) * this.noteSpeed;
+        const startY = -timeUntilPlay * this.noteSpeed;
         
         const fallingNote = {
             name: note.name,
             x: keyPosition.x,
             y: startY,
-            width: keyPosition.width,
+            width: keyPosition.width * 0.9, // Slightly smaller for better visual
             height: durationHeight,
             targetY: keyPosition.y,
             time: note.time,
@@ -138,25 +170,27 @@ export class MidiPlayer {
     }
     
     getKeyPosition(noteName) {
-        // Try to find exact match first
+        // Extract note name and octave
+        const noteMatch = noteName.match(/^([A-G]#?)(\d+)$/);
+        if (!noteMatch) return null;
+        
+        const [, notePart, octaveStr] = noteMatch;
+        const octave = parseInt(octaveStr);
+        
+        // Try to find a matching key in the current piano range
         let keyElement = document.querySelector(`[data-note="${noteName}"]`);
         
-        // If not found, try to find a key in the visible octaves
+        // If exact match not found, try mapping to visible octaves
         if (!keyElement) {
-            const noteWithoutOctave = noteName.replace(/\d+$/, '');
-            const octaveNumber = parseInt(noteName.match(/\d+$/)?.[0] || '4');
+            // Get current piano octave range
+            const currentOctave = this.piano.currentOctave;
+            const visibleOctaves = [currentOctave, currentOctave + 1];
             
-            // Try adjacent octaves if the exact octave isn't visible
-            for (let offset = 0; offset <= 2; offset++) {
-                const testNote = `${noteWithoutOctave}${octaveNumber + offset}`;
-                keyElement = document.querySelector(`[data-note="${testNote}"]`);
+            // Try to map to visible octaves
+            for (const visibleOctave of visibleOctaves) {
+                const mappedNote = `${notePart}${visibleOctave}`;
+                keyElement = document.querySelector(`[data-note="${mappedNote}"]`);
                 if (keyElement) break;
-                
-                if (offset > 0) {
-                    const testNoteLower = `${noteWithoutOctave}${octaveNumber - offset}`;
-                    keyElement = document.querySelector(`[data-note="${testNoteLower}"]`);
-                    if (keyElement) break;
-                }
             }
         }
         
@@ -164,35 +198,35 @@ export class MidiPlayer {
         
         const pianoRect = document.getElementById('piano').getBoundingClientRect();
         const keyRect = keyElement.getBoundingClientRect();
+        const canvasRect = this.canvas.getBoundingClientRect();
         
         return {
-            x: (keyRect.left - pianoRect.left) * (this.canvas.width / pianoRect.width),
-            y: this.canvas.height - 50,
-            width: keyRect.width * (this.canvas.width / pianoRect.width),
-            height: keyRect.height * 0.3
+            x: (keyRect.left - canvasRect.left) + 4, // Small offset for centering
+            y: this.canvas.height - 60,
+            width: keyRect.width - 8
         };
     }
     
     animate() {
         if (!this.isPlaying) return;
         
-        this.currentTime = (Date.now() - this.startTime) / 1000;
+        this.currentTime = (performance.now() - this.startTime) / 1000; // Use high-resolution timer
         
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
         // Update and draw falling notes
         this.fallingNotes = this.fallingNotes.filter(note => {
-            // Move note down
-            note.y += this.noteSpeed * (1/60); // Assuming 60fps
+            // Move note down at consistent speed
+            note.y += this.noteSpeed * (1/60);
             
-            // Check if note should be played (when it reaches the piano keys)
-            if (!note.played && this.currentTime >= note.time) {
+            // Play note when it reaches the right time (not position)
+            if (!note.played && this.currentTime >= note.time - 0.05) { // Small tolerance
                 this.piano.playNote(note.name);
                 note.played = true;
             }
             
-            // Check if note should be released
+            // Release note after duration
             if (note.played && !note.released && this.currentTime >= note.time + note.duration) {
                 this.piano.stopNote(note.name);
                 note.released = true;
@@ -201,20 +235,18 @@ export class MidiPlayer {
             // Draw note
             this.drawFallingNote(note);
             
-            // Remove note if it's well past the target and has been released
-            return note.y < this.canvas.height + 100;
+            // Remove note if it's far below the screen
+            return note.y < this.canvas.height + 50;
         });
         
-        // Schedule new notes periodically
-        if (Math.floor(this.currentTime * 10) % 2 === 0) { // Check every 200ms
-            this.scheduleNotes();
-        }
+        // Schedule new notes
+        this.scheduleNotes();
         
         // Continue animation
         this.animationId = requestAnimationFrame(() => this.animate());
         
         // Check if song is finished
-        if (this.midiData && this.currentTime > this.midiData.duration + 2) {
+        if (this.midiData && this.currentTime > this.midiData.duration + 1) {
             this.stop();
         }
     }
