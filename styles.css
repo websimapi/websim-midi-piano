@@ -168,7 +168,6 @@ body {
     align-items: flex-end;
     flex-grow: 1; /* Allow wrapper to grow */
     width: 100%;
-    padding: 0 20px;
     overflow: hidden; /* Prevent overflow issues with responsive layout */
 }
 
@@ -177,7 +176,9 @@ body {
     align-items: flex-end;
     justify-content: center;
     gap: 2px;
-    position: relative; /* Ensure it's positioned within the wrapper */
+    width: 100%; /* Take full width */
+    height: 100%; /* Take full height */
+    position: relative;
     z-index: 2; /* Pianos above canvas */
 }
 
@@ -196,11 +197,13 @@ body {
     justify-content: flex-end; 
     align-items: center;
     position: relative;
-    overflow-x: auto; 
+    overflow-x: hidden; /* changed from auto */
+    padding: 0 20px;
 }
 
 .sub-keyboards-container {
     display: flex;
+    order: -1;
     gap: 2px;
     align-items: flex-end;
 }
@@ -265,6 +268,7 @@ body {
      z-index: 1;
      background: rgba(0, 0, 0, 0.5);
      padding: 20px 0;
+     order: 0;
 }
 
 .piano {
@@ -393,12 +397,14 @@ body {
 }
 
 @media (max-width: 1600px) {
+    .game-area {
+        padding: 0;
+    }
+
     .full-keyboard-layout {
         flex-direction: column;
         justify-content: flex-start;
         align-items: center;
-        width: 100%;
-        height: 100%;
         position: absolute;
         top: 0;
         left: 0;
@@ -410,6 +416,7 @@ body {
         top: 30%;
         transform: translateY(-50%);
         padding: 10px 0;
+        order: -1; /* Move main piano to be processed first for layout */
     }
     
     .sub-keyboards-container {
@@ -420,6 +427,7 @@ body {
         display: flex; /* Ensure this is flex for gap to work */
         gap: 2px;
         align-items: flex-end;
+        order: 1; /* Move sub keyboards to the bottom visually */
     }
 
     .sub-keyboard-container {
