@@ -207,10 +207,10 @@ export class Piano {
                  
                  const blackKey = this.createKeyElement('black', blackNote, '', null); // No direct key mapping
                  // Position needs to account for the key's position
-                 // white key width 35px, margin 1px -> 36px total
-                 // black key width 22px
-                 // left = (i * 36) + 35 - (22 / 2) = i * 36 + 24
-                 const leftPosition = (i * 36) + 24; 
+                 // white key width 30px, margin 1px -> 31px total
+                 // black key width 20px
+                 // left = (i * 31) + 30 - (20 / 2) = i * 31 + 20
+                 const leftPosition = (i * 31) + 20; 
                  blackKey.style.left = `${leftPosition}px`;
                  leftPianoEl.appendChild(blackKey);
             }
@@ -264,10 +264,10 @@ export class Piano {
                 const blackNote = `${noteName}#${startOctave}`;
                 const blackKey = this.createKeyElement('black', blackNote, '', null); // No keyboard mapping for these
                 // Adjust left position to account for R-SHIFT key
-                // white key width 35px, margin 1px -> 36px total
-                // black key width 22px
-                // left = (i * 36) + 35 - (22 / 2) = i * 36 + 24
-                const leftPosition = (i * 36) + 24;
+                // white key width 30px, margin 1px -> 31px total
+                // black key width 20px
+                // left = (i * 31) + 30 - (20 / 2) = i * 31 + 20
+                const leftPosition = (i * 31) + 20;
                 blackKey.style.left = `${leftPosition}px`;
                 rightPianoEl.appendChild(blackKey);
             }
