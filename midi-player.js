@@ -62,6 +62,7 @@ export class MidiPlayer {
         this.isPlaying = false;
         this.currentTime = 0;
         this.fallingNotes = [];
+        this.scheduledNotes.clear();
         
         if (this.animationId) {
             cancelAnimationFrame(this.animationId);
@@ -71,10 +72,8 @@ export class MidiPlayer {
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
-        // Stop all playing notes
-        for (const note of this.piano.activeKeys) {
-            this.piano.stopNote(note);
-        }
+        // Stop all playing notes using the improved method
+        this.piano.stopAllNotes();
     }
     
     scheduleInitialNotes() {
@@ -226,8 +225,8 @@ export class MidiPlayer {
                 note.played = true;
             }
             
-            // Release note after duration
-            if (note.played && !note.released && this.currentTime >= note.time + note.duration) {
+            // Release note after duration with better timing
+            if (note.played && !note.released && this.currentTime >= note.time + note.duration + 0.05) {
                 this.piano.stopNote(note.name);
                 note.released = true;
             }
@@ -246,7 +245,7 @@ export class MidiPlayer {
         this.animationId = requestAnimationFrame(() => this.animate());
         
         // Check if song is finished
-        if (this.midiData && this.currentTime > this.midiData.duration + 1) {
+        if (this.midiData && this.currentTime > this.midiData.duration + 2) {
             this.stop();
         }
     }

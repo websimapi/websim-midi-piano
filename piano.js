@@ -178,6 +178,21 @@ export class Piano {
         }
     }
     
+    stopAllNotes() {
+        // Create array from Set to avoid modification during iteration
+        const activeNotes = Array.from(this.activeKeys);
+        activeNotes.forEach(note => {
+            this.synth.triggerRelease(note);
+            this.highlightKey(note, false);
+        });
+        this.activeKeys.clear();
+        
+        // Also clear any visual active states that might be stuck
+        document.querySelectorAll('.piano-key.active').forEach(key => {
+            key.classList.remove('active');
+        });
+    }
+    
     highlightKey(note, active) {
         const keyElement = document.querySelector(`[data-note="${note}"]`);
         if (keyElement) {
@@ -194,4 +209,3 @@ export class Piano {
         setTimeout(() => this.stopNote(note), duration * 1000);
     }
 }
-
