@@ -153,38 +153,33 @@ export class Piano {
         }
         shiftKey.textContent = 'L-SHIFT';
         leftPianoEl.appendChild(shiftKey);
-        
-        const octaveShift = this.isLeftShiftDown ? 1 : 0;
-        const whiteKeyLabels = ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
-        
-        // Notes are descending from Q/C on the main keyboard.
-        // Q is C{currentOctave}. The note below is B{currentOctave-1}.
-        // The notes are C,B,A,G,F,E,D.
-        const notes = ['C', 'B', 'A', 'G', 'F', 'E', 'D'];
-        let startOctave = this.currentOctave - 1 - octaveShift;
 
+        const octaveShift = this.isLeftShiftDown ? -1 : 0; // Left shift should go down an octave.
+        const whiteKeyLabels = ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
+        const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
+        
+        let startOctave = this.currentOctave - 2 + octaveShift;
+        
         for (let i = 0; i < whiteKeyLabels.length; i++) {
-            const noteName = notes[(7 - i % 7) % 7];
-            if (i > 0 && noteName === 'B') {
-                startOctave--;
+            const noteName = notes[i];
+            
+            // Increment octave when we pass a 'B' key.
+            if (noteName === 'C') {
+                startOctave++;
             }
+        
             const note = `${noteName}${startOctave}`;
             const whiteKey = this.createKeyElement('white', note, whiteKeyLabels[i]);
             leftPianoEl.appendChild(whiteKey);
 
             if (['C', 'D', 'F', 'G', 'A'].includes(noteName)) {
-                const blackKeyLabels = {'C':'L', 'D':';', 'F':'\''};
                 const blackNote = `${noteName}#${startOctave}`;
+                const blackKey = this.createKeyElement('black', blackNote, ''); 
                 
-                let label = '';
-                if(this.subKeyboards.left.black[`Key${whiteKeyLabels[i]}`]){
-                    // This logic isn't perfect for labels, but it's complex.
-                }
-
-                 const blackKey = this.createKeyElement('black', blackNote, '');
-                 const leftPosition = (i * 47) + 30 + 47; // +47 to offset for shift key
-                 blackKey.style.left = `${leftPosition}px`;
-                 leftPianoEl.appendChild(blackKey);
+                // Position black key relative to its preceding white key
+                const leftPosition = (i * 47) + 30 + 47; // +47 to offset for shift key
+                blackKey.style.left = `${leftPosition}px`;
+                leftPianoEl.appendChild(blackKey);
             }
         }
     }
