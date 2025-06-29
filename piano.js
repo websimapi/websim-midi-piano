@@ -12,14 +12,14 @@ export class Piano {
         
         // Keyboard mapping
         this.whiteKeyMap = {
-            'KeyQ': 'C', 'KeyW': 'D', 'KeyE': 'E', 'KeyF': 'F', 'KeyR': 'G', 
-            'KeyT': 'A', 'KeyY': 'B', 'KeyU': 'C', 'KeyI': 'D', 'KeyO': 'E',
-            'KeyP': 'F', 'BracketLeft': 'G', 'BracketRight': 'A', 'Backslash': 'B'
+            'KeyQ': 'C', 'KeyW': 'D', 'KeyE': 'E', 'KeyR': 'F', 'KeyT': 'G', 
+            'KeyY': 'A', 'KeyU': 'B', 'KeyI': 'C', 'KeyO': 'D', 'KeyP': 'E',
+            'BracketLeft': 'F', 'BracketRight': 'G', 'Backslash': 'A'
         };
         
         this.blackKeyMap = {
             'Digit1': 'C#', 'Digit2': 'D#', 'Digit3': 'F#', 'Digit4': 'G#', 'Digit5': 'A#',
-            'Digit8': 'C#', 'Digit9': 'D#', 'Minus': 'F#', 'Equal': 'G#'
+            'Digit8': 'C#', 'Digit9': 'D#', 'Digit0': 'F#', 'Minus': 'G#', 'Equal': 'A#'
         };
         
         this.initializePiano();
@@ -30,6 +30,13 @@ export class Piano {
         const pianoElement = document.getElementById('piano');
         pianoElement.innerHTML = '';
         
+        // Define keyboard key labels in order
+        const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'];
+        const blackKeyLabels = ['1', '2', '3', '4', '5', '8', '9', '0', '-', '='];
+        
+        let whiteKeyIndex = 0;
+        let blackKeyIndex = 0;
+        
         // Create 2 octaves of keys
         for (let octave = 0; octave < 2; octave++) {
             for (let i = 0; i < this.whiteKeys.length; i++) {
@@ -39,11 +46,13 @@ export class Piano {
                 
                 whiteKey.className = 'piano-key white-key';
                 whiteKey.dataset.note = noteWithOctave;
-                whiteKey.textContent = this.getKeyboardKeyForNote(note, true);
                 
-                // Special labeling for octave controls
-                if (octave === 0 && note === 'C') {
+                // Special handling for TAB key (first white key)
+                if (octave === 0 && i === 0) {
                     whiteKey.textContent = 'TAB';
+                } else {
+                    whiteKey.textContent = whiteKeyLabels[whiteKeyIndex] || '';
+                    whiteKeyIndex++;
                 }
                 
                 whiteKey.addEventListener('mousedown', () => this.playNote(noteWithOctave));
@@ -60,11 +69,13 @@ export class Piano {
                     
                     blackKey.className = 'piano-key black-key';
                     blackKey.dataset.note = blackNoteWithOctave;
-                    blackKey.textContent = this.getKeyboardKeyForNote(blackNote, false);
                     
-                    // Special labeling for octave controls on last black key of second octave
+                    // Special handling for Backspace key (last black key)
                     if (octave === 1 && blackNote === 'A#') {
                         blackKey.textContent = 'BKSP';
+                    } else {
+                        blackKey.textContent = blackKeyLabels[blackKeyIndex] || '';
+                        blackKeyIndex++;
                     }
                     
                     blackKey.addEventListener('mousedown', () => this.playNote(blackNoteWithOctave));
@@ -82,29 +93,7 @@ export class Piano {
     }
     
     getKeyboardKeyForNote(note, isWhite) {
-        // Special handling for octave control keys
-        if (isWhite && note === 'C') {
-            // Check if this is the first C in the piano
-            const firstWhiteKey = document.querySelector('.white-key');
-            const currentKey = document.querySelector(`[data-note="${note}${this.currentOctave}"]`);
-            if (firstWhiteKey === currentKey) {
-                return 'TAB';
-            }
-        }
-        
-        const keys = Object.keys(isWhite ? this.whiteKeyMap : this.blackKeyMap);
-        const values = Object.values(isWhite ? this.whiteKeyMap : this.blackKeyMap);
-        
-        const index = values.indexOf(note.replace('#', ''));
-        if (index !== -1) {
-            let keyCode = keys[index];
-            // Convert key codes to readable format
-            keyCode = keyCode.replace('Key', '').replace('Digit', '').replace('Bracket', '');
-            keyCode = keyCode.replace('Left', '[').replace('Right', ']');
-            keyCode = keyCode.replace('Minus', '-').replace('Equal', '=');
-            keyCode = keyCode.replace('Backslash', '\\');
-            return keyCode;
-        }
+        // This function is no longer needed since we're setting labels directly in initializePiano
         return '';
     }
     
