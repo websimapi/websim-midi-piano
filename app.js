@@ -1,5 +1,5 @@
-import { Piano } from 'app/piano';
-import { MidiPlayer } from 'app/midi-player';
+import { Piano } from './piano.js';
+import { MidiPlayer } from './midi-player.js';
 
 class App {
     constructor() {
@@ -45,3 +45,4 @@ class App {
 document.addEventListener('DOMContentLoaded', () => {
     new App();
 });
+
