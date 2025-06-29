@@ -141,45 +141,25 @@ export class Piano {
         shiftKey.textContent = 'L-SHIFT';
         leftPianoEl.appendChild(shiftKey);
         
-        const octave = this.currentOctave - 1;
-        const baseNotes = ['E', 'F', 'G', 'A', 'B'];
-        const shiftedNotes = ['A', 'Bb', 'C', 'D', 'E']; // E-5 = A, F-5 = Bb, etc.
-        const notesToRender = this.isLeftShiftDown ? shiftedNotes : baseNotes;
-        const octaveOffset = this.isLeftShiftDown ? -1 : 0;
-
+        const octaveShift = this.isLeftShiftDown ? 1 : 0;
+        const leftOctave = this.currentOctave - 1 - octaveShift;
+        const leftWhiteKeys = ['E', 'F', 'G', 'A', 'B'];
         const leftWhiteKeyLabels = ['Z', 'X', 'C', 'V', 'B'];
 
-        for (let i = 0; i < notesToRender.length; i++) {
-            const noteName = notesToRender[i];
-            const noteOctave = noteName === 'C' || noteName === 'D' || (noteName === 'E' && this.isLeftShiftDown) ? octave + 1 + octaveOffset : octave + octaveOffset;
-            const note = `${noteName}${noteOctave}`;
-            const isWhite = !noteName.includes('#') && !noteName.includes('b');
+        for (let i = 0; i < leftWhiteKeys.length; i++) {
+            const note = `${leftWhiteKeys[i]}${leftOctave}`;
+            const whiteKey = this.createKeyElement('white', note, leftWhiteKeyLabels[i]);
+            leftPianoEl.appendChild(whiteKey);
 
-            if(isWhite) {
-                const whiteKey = this.createKeyElement('white', note, leftWhiteKeyLabels[i]);
-                leftPianoEl.appendChild(whiteKey);
+            if (['F', 'G', 'A'].includes(leftWhiteKeys[i])) {
+                 const blackKeyLabels = {'F': 'S', 'G': 'D', 'A': 'G'};
+                 const blackNote = `${leftWhiteKeys[i]}#${leftOctave}`;
+                 const blackKey = this.createKeyElement('black', blackNote, blackKeyLabels[leftWhiteKeys[i]]);
+                 const whiteKeyIndexForPosition = leftWhiteKeys.indexOf(leftWhiteKeys[i]);
+                 const leftPosition = (whiteKeyIndexForPosition * 47) + 30 + 47; // +47 to offset for shift key
+                 blackKey.style.left = `${leftPosition}px`;
+                 leftPianoEl.appendChild(blackKey);
             }
-        }
-        
-        // Add black keys based on the rendered set of notes
-        const blackKeyNotes = notesToRender.filter(n => n.includes('#') || n.includes('b'));
-        const whiteNotePositions = notesToRender.map(n => n.charAt(0));
-
-        for(const blackNoteName of blackKeyNotes) {
-             const noteOctave = octave + octaveOffset;
-             const note = `${blackNoteName}${noteOctave}`;
-
-             const keyboardMap = this.isLeftShiftDown ? {'Bb':'D'} : {'F#':'S', 'G#':'D', 'A#':'G'};
-             const sharpOf = blackNoteName === 'Bb' ? 'A' : blackNoteName.charAt(0);
-             const label = this.isLeftShiftDown ? keyboardMap[blackNoteName] : keyboardMap[`${sharpOf}#`];
-
-             const blackKey = this.createKeyElement('black', note, label || '');
-             
-             // Position black key
-             const whiteKeyIndexForPosition = whiteNotePositions.indexOf(sharpOf);
-             const leftPosition = (whiteKeyIndexForPosition * 47) + 30 + 47; // +47 to offset for shift key
-             blackKey.style.left = `${leftPosition}px`;
-             leftPianoEl.appendChild(blackKey);
         }
     }
 
@@ -187,45 +167,24 @@ export class Piano {
         const rightPianoEl = document.getElementById('right-sub-keyboard');
         rightPianoEl.innerHTML = '';
         
-        const octave = this.currentOctave + 2;
-        const baseNotes = ['C', 'D', 'E', 'F', 'G'];
-        const shiftedNotes = ['F', 'G', 'A', 'Bb', 'C']; // C+5=F, D+5=G, etc.
-        const notesToRender = this.isRightShiftDown ? shiftedNotes : baseNotes;
-        const octaveOffset = this.isRightShiftDown ? 1 : 0;
-        
+        const octaveShift = this.isRightShiftDown ? 1 : 0;
+        const rightOctave = this.currentOctave + 2 + octaveShift;
+        const rightWhiteKeys = ['C', 'D', 'E', 'F', 'G'];
         const rightWhiteKeyLabels = ['N', 'M', ',', '.', '/'];
         
-        for (let i = 0; i < notesToRender.length; i++) {
-            const noteName = notesToRender[i];
-            const noteOctave = (noteName === 'C' && this.isRightShiftDown) ? octave + 1 + octaveOffset : octave + octaveOffset;
-            const note = `${noteName}${noteOctave}`;
-            const isWhite = !noteName.includes('#') && !noteName.includes('b');
-            
-            if (isWhite) {
-                 const whiteKey = this.createKeyElement('white', note, rightWhiteKeyLabels[i]);
-                 rightPianoEl.appendChild(whiteKey);
+        for (let i = 0; i < rightWhiteKeys.length; i++) {
+            const note = `${rightWhiteKeys[i]}${rightOctave}`;
+            const whiteKey = this.createKeyElement('white', note, rightWhiteKeyLabels[i]);
+            rightPianoEl.appendChild(whiteKey);
+
+            if (['C', 'D', 'F'].includes(rightWhiteKeys[i])) {
+                const blackKeyLabels = {'C': 'L', 'D': ';', 'F': '\''};
+                const blackNote = `${rightWhiteKeys[i]}#${rightOctave}`;
+                const blackKey = this.createKeyElement('black', blackNote, blackKeyLabels[rightWhiteKeys[i]]);
+                 const leftPosition = (i * 47) + 30;
+                 blackKey.style.left = `${leftPosition}px`;
+                rightPianoEl.appendChild(blackKey);
             }
-        }
-
-        // Add black keys based on the rendered set of notes
-        const blackKeyNotes = notesToRender.filter(n => n.includes('#') || n.includes('b'));
-        const whiteNotePositions = notesToRender.map(n => n.charAt(0));
-
-        for(const blackNoteName of blackKeyNotes) {
-             const noteOctave = blackNoteName === 'Bb' ? octave + octaveOffset : octave + octaveOffset;
-             const note = `${blackNoteName}${noteOctave}`;
-
-             const keyboardMap = this.isRightShiftDown ? {'Bb': '\''} : {'C#':'L', 'D#':';', 'F#':'\''};
-             const sharpOf = blackNoteName === 'Bb' ? 'A' : blackNoteName.charAt(0);
-             const label = this.isRightShiftDown ? keyboardMap[blackNoteName] : keyboardMap[`${sharpOf}#`];
-
-             const blackKey = this.createKeyElement('black', note, label || '');
-             
-             // Position black key
-             const whiteKeyIndexForPosition = whiteNotePositions.indexOf(sharpOf);
-             const leftPosition = (whiteKeyIndexForPosition * 47) + 30;
-             blackKey.style.left = `${leftPosition}px`;
-             rightPianoEl.appendChild(blackKey);
         }
 
         // Add visual shift key
@@ -313,23 +272,8 @@ export class Piano {
             }
             
             if (note) {
-                // Determine octave and note for sub-keyboards based on shift state
-                if (this.subKeyboards.left.white[e.code] || this.subKeyboards.left.black[e.code]) {
-                    if (this.isLeftShiftDown) {
-                        const shiftMap = { 'E': 'A', 'F': 'Bb', 'G': 'C', 'A': 'D', 'B': 'E' };
-                        note = shiftMap[note] || note;
-                        if(note === 'C' || note === 'D' || note === 'E') octaveOffset = -1; else octaveOffset = -2;
-                    }
-                } else if (this.subKeyboards.right.white[e.code] || this.subKeyboards.right.black[e.code]) {
-                     if (this.isRightShiftDown) {
-                        const shiftMap = { 'C': 'F', 'D': 'G', 'E': 'A', 'F': 'Bb', 'G': 'C' };
-                        note = shiftMap[note] || note;
-                        if(note === 'C') octaveOffset = 4;
-                    }
-                }
-                
                 // Determine octave based on key position for main keyboard
-                else if(this.whiteKeyMap[e.code] || this.blackKeyMap[e.code]) {
+                if(this.whiteKeyMap[e.code] || this.blackKeyMap[e.code]) {
                     const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
                     const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
 
@@ -373,32 +317,19 @@ export class Piano {
             } else if (this.subKeyboards.left.white[e.code]) {
                 note = this.subKeyboards.left.white[e.code];
                 octaveOffset = -1; // Stop the non-shifted note
-                const shiftMap = { 'E': 'A', 'F': 'Bb', 'G': 'C', 'A': 'D', 'B': 'E' };
-                const shiftedNote = shiftMap[note];
-                const shiftedOctave = (shiftedNote === 'C' || shiftedNote === 'D' || shiftedNote === 'E') ? this.currentOctave - 1 : this.currentOctave - 2;
-                this.stopNote(`${shiftedNote}${shiftedOctave}`); // Also stop the shifted note
+                this.stopNote(`${note}${this.currentOctave - 2}`); // Also stop the shifted note
             } else if (this.subKeyboards.left.black[e.code]) {
                 note = this.subKeyboards.left.black[e.code];
                 octaveOffset = -1;
-                const shiftMap = { 'F#': 'Bb' }; // Example mapping for black keys
-                const shiftedNote = shiftMap[note];
-                if(shiftedNote) this.stopNote(`${shiftedNote}${this.currentOctave - 2}`);
+                this.stopNote(`${note}${this.currentOctave - 2}`);
             } else if (this.subKeyboards.right.white[e.code]) {
                 note = this.subKeyboards.right.white[e.code];
                 octaveOffset = 2;
-                const shiftMap = { 'C': 'F', 'D': 'G', 'E': 'A', 'F': 'Bb', 'G': 'C' };
-                const shiftedNote = shiftMap[note];
-                const shiftedOctave = shiftedNote === 'C' ? this.currentOctave + 4 : this.currentOctave + 3;
-                this.stopNote(`${shiftedNote}${shiftedOctave}`);
+                this.stopNote(`${note}${this.currentOctave + 3}`);
             } else if (this.subKeyboards.right.black[e.code]) {
                 note = this.subKeyboards.right.black[e.code];
                 octaveOffset = 2;
-                const shiftMap = { 'C#': 'F', 'D#': 'G', 'F#': 'Bb' }; // Example, assuming some logic for sharps
-                const shiftedNote = shiftMap[note];
-                if (shiftedNote) {
-                     const shiftedOctave = shiftedNote === 'C' ? this.currentOctave + 4 : this.currentOctave + 3;
-                     this.stopNote(`${shiftedNote}${shiftedOctave}`);
-                }
+                this.stopNote(`${note}${this.currentOctave + 3}`);
             }
             
             if (note) {
