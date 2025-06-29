@@ -65,6 +65,7 @@ export class KeyboardConfig {
 
     static getLeftSubKeyboardConfig() {
         return {
+            // These configs are no longer used for rendering labels/codes, but can be useful for structure.
             whiteKeyCodes: ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'],
             whiteKeyLabels: ['L-CTRL', 'L-SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'],
             blackKeyLabels: ['A', 'S', 'D', 'G', 'H', 'K', 'L', ';'],
@@ -75,8 +76,8 @@ export class KeyboardConfig {
 
     static getRightSubKeyboardConfig() {
         return {
+            // These configs are no longer used for rendering labels/codes, but can be useful for structure.
             whiteKeyConfig: [
-                { key: 'R-SHIFT', label: 'R-SHIFT', code: 'ShiftRight' }, 
                 { key: 'ArrowUp', label: '↑', code: 'ArrowUp' }, 
                 { key: 'Numpad1', label: 'N1', code: 'Numpad1' }, 
                 { key: 'Numpad2', label: 'N2', code: 'Numpad2' }, 
@@ -96,7 +97,7 @@ export class KeyboardConfig {
                 { label: 'N9', code: 'Numpad9' },
                 { label: 'N/', code: 'NumpadDivide' }
             ],
-            notes: ['C', 'D', 'E', 'F', 'G', 'A', 'B']
+            notes: ['D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E']
         };
     }
 

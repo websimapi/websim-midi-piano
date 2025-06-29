@@ -41,8 +41,6 @@ export class PianoRenderer {
         pianoElement.innerHTML = '';
         
         const config = KeyboardConfig.getMainKeyboardConfig();
-        let whiteKeyLabelIndex = 0;
-        let blackKeyLabelIndex = 0;
         
         // Create a visual TAB key on the left (non-playable, just for reference)
         const tabKey = document.createElement('div');
@@ -54,15 +52,13 @@ export class PianoRenderer {
         // Create 2 octaves of keys
         for (let octave = 0; octave < 2; octave++) {
             for (let i = 0; i < KeyboardConfig.whiteKeys.length; i++) {
-                const whiteKey = this._createMainWhiteKey(i, octave, config, whiteKeyLabelIndex);
+                const whiteKey = this._createMainWhiteKey(i, octave);
                 pianoElement.appendChild(whiteKey);
-                whiteKeyLabelIndex++;
                 
                 // Add black keys after C, D, F, G, A
                 if (['C', 'D', 'F', 'G', 'A'].includes(KeyboardConfig.whiteKeys[i])) {
-                    const blackKey = this._createMainBlackKey(i, octave, config, blackKeyLabelIndex);
+                    const blackKey = this._createMainBlackKey(i, octave);
                     pianoElement.appendChild(blackKey);
-                    blackKeyLabelIndex++;
                 }
             }
         }
@@ -75,7 +71,7 @@ export class PianoRenderer {
         pianoElement.appendChild(octaveUpKey);
     }
 
-    _createMainWhiteKey(keyIndex, octave, config, labelIndex) {
+    _createMainWhiteKey(keyIndex, octave) {
         const whiteKey = document.createElement('div');
         const note = KeyboardConfig.whiteKeys[keyIndex];
         const noteWithOctave = `${note}${this.currentOctave + octave}`;
@@ -83,23 +79,19 @@ export class PianoRenderer {
         whiteKey.className = 'piano-key white-key';
         whiteKey.dataset.note = noteWithOctave;
         
-        // Assign data-code for keyboard events using current mappings
+        // Assign data-code and label from current mappings
         const codesForNote = this.reversedWhiteKeyMap[note] || [];
         const code = codesForNote[octave] || codesForNote[0];
         if (code) {
             whiteKey.dataset.code = code;
-        }
-        
-        // Label with keyboard keys
-        if (labelIndex < config.whiteKeyLabels.length) {
-            whiteKey.textContent = config.whiteKeyLabels[labelIndex];
+            whiteKey.textContent = this.keyboardMapping.getKeyDisplayName(code);
         }
         
         this._addKeyEventListeners(whiteKey, noteWithOctave);
         return whiteKey;
     }
 
-    _createMainBlackKey(keyIndex, octave, config, labelIndex) {
+    _createMainBlackKey(keyIndex, octave) {
         const blackKey = document.createElement('div');
         const note = KeyboardConfig.whiteKeys[keyIndex];
         const blackNote = `${note}#`;
@@ -108,15 +100,12 @@ export class PianoRenderer {
         blackKey.className = 'piano-key black-key';
         blackKey.dataset.note = blackNoteWithOctave;
 
-        // Assign data-code for keyboard events using current mappings
+        // Assign data-code and label from current mappings
         const codesForBlackNote = this.reversedBlackKeyMap[blackNote] || [];
         const blackCode = codesForBlackNote[octave] || codesForBlackNote[0];
         if (blackCode) {
             blackKey.dataset.code = blackCode;
-        }
-        
-        if (labelIndex < config.blackKeyLabels.length) {
-           blackKey.textContent = config.blackKeyLabels[labelIndex];
+            blackKey.textContent = this.keyboardMapping.getKeyDisplayName(blackCode);
         }
         
         // Position black key between white keys (adjusted for the extra TAB key)
@@ -132,36 +121,35 @@ export class PianoRenderer {
         leftPianoEl.innerHTML = '';
         
         const config = KeyboardConfig.getLeftSubKeyboardConfig();
-        let blackKeyIndex = 0;
         let startOctave = this.currentOctave - 2;
         let currentOctave = startOctave;
 
-        const mappings = KeyboardConfig.getCurrentMappings(this.keyboardMapping);
-
-        for (let i = 0; i < config.whiteKeyLabels.length; i++) {
+        for (let i = 0; i < config.notes.length; i++) {
             const noteName = config.notes[i];
             
-            // Octave increases after B and not before C.
-            if (i > 0 && config.notes[i-1] === 'B') {
+            if (i > 0 && config.notes[i-1] === 'B' && noteName === 'C') {
                 currentOctave++;
             }
-            const note = `${noteName}${currentOctave}`;
-            const whiteKey = this._createSubKeyboardKey('white', note, config.whiteKeyLabels[i], config.whiteKeyCodes[i]);
+            const noteWithOctave = `${noteName}${currentOctave}`;
+            
+            // White key
+            const whiteCode = this.reversedLeftSubMaps.white[noteName]?.[0];
+            const whiteLabel = whiteCode ? this.keyboardMapping.getKeyDisplayName(whiteCode) : '';
+            const whiteKey = this._createSubKeyboardKey('white', noteWithOctave, whiteLabel, whiteCode);
             leftPianoEl.appendChild(whiteKey);
 
-            // Add black keys
+            // Black key
             if (!['B', 'E'].includes(noteName)) {
-                 const blackNoteName = `${noteName}#`;
-                 const blackNote = `${blackNoteName}${currentOctave}`;
-                 
-                 const label = config.blackKeyLabels[blackKeyIndex] || '';
-                 const code = config.blackKeyCodes[blackKeyIndex] || null;
-                 const blackKey = this._createSubKeyboardKey('black', blackNote, label, code);
-                 blackKeyIndex++;
+                const blackNoteName = `${noteName}#`;
+                const blackNoteWithOctave = `${blackNoteName}${currentOctave}`;
+                
+                const blackCode = this.reversedLeftSubMaps.black[blackNoteName]?.[0];
+                const blackLabel = blackCode ? this.keyboardMapping.getKeyDisplayName(blackCode) : '';
+                const blackKey = this._createSubKeyboardKey('black', blackNoteWithOctave, blackLabel, blackCode);
 
-                 const leftPosition = (i * 31) + 20; 
-                 blackKey.style.left = `${leftPosition}px`;
-                 leftPianoEl.appendChild(blackKey);
+                const leftPosition = (i * 31) + 20; 
+                blackKey.style.left = `${leftPosition}px`;
+                leftPianoEl.appendChild(blackKey);
             }
         }
     }
@@ -170,49 +158,45 @@ export class PianoRenderer {
         const rightPianoEl = document.getElementById('right-sub-keyboard');
         rightPianoEl.innerHTML = '';
         
-        const config = KeyboardConfig.getRightSubKeyboardConfig();
         const octaveShift = this.isRightShiftDown ? 1 : 0;
-        let startOctave = this.currentOctave + 2 + octaveShift;
-        let blackKeyIndex = 0;
+        let baseOctave = this.currentOctave + 2 + octaveShift;
+        let currentOctave = baseOctave;
+        
+        const config = KeyboardConfig.getRightSubKeyboardConfig();
 
-        // Correctly handle the functional R-SHIFT key at the start
-        const rShiftKey = this._createSubKeyboardKey('white', '', 'R-SHIFT', 'ShiftRight');
+        // Functional R-SHIFT key at the start
+        const rShiftKey = this._createSubKeyboardKey('white', '', 'N-Enter', 'NumpadEnter');
         rShiftKey.classList.add('function-key');
-        rShiftKey.id = 'right-shift-key';
-         if (this.isRightShiftDown) {
-            rShiftKey.classList.add('active');
-        }
+        rShiftKey.id = 'numpad-enter-key'; // This was mis-identified before, it is NumpadEnter
         rightPianoEl.appendChild(rShiftKey);
         
-        // Start from the second item for playable keys
-        for (let i = 1; i < config.whiteKeyConfig.length; i++) {
-            const noteName = config.notes[(i-1) % 7];
-            if (i > 1 && noteName === 'C') {
-                startOctave++;
+        for (let i = 0; i < config.notes.length; i++) {
+            const noteName = config.notes[i];
+            if (i > 0 && config.notes[i-1] === 'B' && noteName === 'C') {
+                currentOctave++;
             }
-            const note = `${noteName}${startOctave}`;
-            const whiteKey = this._createSubKeyboardKey('white', note, config.whiteKeyConfig[i].label, config.whiteKeyConfig[i].code);
+            const noteWithOctave = `${noteName}${currentOctave}`;
+
+            // White Key
+            const whiteCode = this.reversedRightSubMaps.white[noteName]?.[0];
+            const whiteLabel = whiteCode ? this.keyboardMapping.getKeyDisplayName(whiteCode) : '';
+            const whiteKey = this._createSubKeyboardKey('white', noteWithOctave, whiteLabel, whiteCode);
             rightPianoEl.appendChild(whiteKey);
 
+            // Black Key
             if (['C', 'D', 'F', 'G', 'A'].includes(noteName)) {
-                const blackNote = `${noteName}#${startOctave}`;
-                const blackConfig = config.blackKeyConfig[blackKeyIndex];
-                const label = blackConfig ? blackConfig.label : '';
-                const code = blackConfig ? blackConfig.code : null;
-                const blackKey = this._createSubKeyboardKey('black', blackNote, label, code);
-                blackKeyIndex++;
+                const blackNoteName = `${noteName}#`;
+                const blackNoteWithOctave = `${blackNoteName}${currentOctave}`;
 
-                const leftPosition = (i * 31) + 20;
+                const blackCode = this.reversedRightSubMaps.black[blackNoteName]?.[0];
+                const blackLabel = blackCode ? this.keyboardMapping.getKeyDisplayName(blackCode) : '';
+                const blackKey = this._createSubKeyboardKey('black', blackNoteWithOctave, blackLabel, blackCode);
+                
+                const leftPosition = ((i+1) * 31) + 20;
                 blackKey.style.left = `${leftPosition}px`;
                 rightPianoEl.appendChild(blackKey);
             }
         }
-        
-        // Add visual shift key at the end
-        const enterKey = this._createSubKeyboardKey('white', '', 'N-ENTER', 'NumpadEnter');
-        enterKey.classList.add('function-key');
-        enterKey.id = 'numpad-enter-key';
-        rightPianoEl.appendChild(enterKey);
     }
 
     _createSubKeyboardKey(type, note, label, code = null) {
