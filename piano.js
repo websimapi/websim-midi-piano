@@ -14,7 +14,8 @@ export class Piano {
         this.whiteKeyMap = {
             'KeyQ': 'C', 'KeyW': 'D', 'KeyE': 'E', 'KeyR': 'F', 'KeyT': 'G', 
             'KeyY': 'A', 'KeyU': 'B', 'KeyI': 'C', 'KeyO': 'D', 'KeyP': 'E',
-            'BracketLeft': 'F', 'BracketRight': 'G', 'Backslash': 'A'
+            'BracketLeft': 'F', 'BracketRight': 'G', 'Backslash': 'A',
+            'Numpad7': 'B', 'Home': 'B'
         };
         
         this.blackKeyMap = {
@@ -31,7 +32,7 @@ export class Piano {
         pianoElement.innerHTML = '';
         
         // Define keyboard key labels in order for playable keys
-        const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'];
+        const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\', '7/Home'];
         const blackKeyLabels = ['2', '3', '5', '6', '7', '9', '0', '-', '=', '⌫'];
         
         let whiteKeyIndex = 0;
@@ -130,8 +131,11 @@ export class Piano {
                 // Determine octave based on key position
                 const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
                 const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
+
+                // Numpad7 and Home are part of the whiteKeyMap but should be handled as a single logical key position
+                const isLastWhiteKey = e.code === 'Numpad7' || e.code === 'Home';
                 
-                if (whiteKeyIndex > 6 || blackKeyIndex > 4) {
+                if (whiteKeyIndex > 6 || blackKeyIndex > 4 || isLastWhiteKey) {
                     octaveOffset = 1;
                 }
                 
@@ -153,8 +157,11 @@ export class Piano {
             if (note) {
                 const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
                 const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
+
+                // Numpad7 and Home are part of the whiteKeyMap but should be handled as a single logical key position
+                const isLastWhiteKey = e.code === 'Numpad7' || e.code === 'Home';
                 
-                if (whiteKeyIndex > 6 || blackKeyIndex > 4) {
+                if (whiteKeyIndex > 6 || blackKeyIndex > 4 || isLastWhiteKey) {
                     octaveOffset = 1;
                 }
                 
