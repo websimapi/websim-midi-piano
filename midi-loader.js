@@ -3,46 +3,43 @@ import { Midi } from 'tone';
 export class MidiLoader {
     constructor() {
         this.midiData = null;
+        this.allNotes = [];
     }
     
     async loadMidi(file, timeOffset = 5) {
         try {
             const arrayBuffer = await file.arrayBuffer();
-            this.midiData = new Midi(arrayBuffer);
+            const midi = new Midi(arrayBuffer);
+            this.midiData = midi;
 
-            // Shift all notes if a positive offset is provided
-            if (timeOffset > 0) {
-                this.midiData.tracks.forEach(track => {
-                    track.notes.forEach(note => {
-                        note.time += timeOffset;
+            // Instead of modifying the original midi object, we'll create our own
+            // array of note objects that we can modify.
+            this.allNotes = [];
+            midi.tracks.forEach(track => {
+                track.notes.forEach(note => {
+                    this.allNotes.push({
+                        name: note.name,
+                        time: note.time + timeOffset, // Apply offset here
+                        duration: note.duration,
+                        velocity: note.velocity
                     });
                 });
-            }
-            
-            console.log(`MIDI loaded and shifted by ${timeOffset}s:`, this.midiData);
+            });
+
+            this.allNotes.sort((a, b) => a.time - b.time);
+
+            console.log(`MIDI loaded and notes shifted by ${timeOffset}s.`);
             return true;
         } catch (error) {
             console.error('Error loading MIDI:', error);
+            this.midiData = null;
+            this.allNotes = [];
             return false;
         }
     }
     
     getAllNotes() {
-        if (!this.midiData) return [];
-        
-        const allNotes = [];
-        this.midiData.tracks.forEach(track => {
-            track.notes.forEach(note => {
-                allNotes.push({
-                    name: note.name,
-                    time: note.time,
-                    duration: note.duration,
-                    velocity: note.velocity
-                });
-            });
-        });
-        
-        return allNotes.sort((a, b) => a.time - b.time);
+        return this.allNotes;
     }
     
     getDuration() {
