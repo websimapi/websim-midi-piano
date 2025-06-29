@@ -9,6 +9,7 @@ export class Piano {
         this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
         this.activeKeys = new Set();
         this.isRightShiftDown = false;
+        this.onPianoRendered = null; // Callback for when piano is rendered
 
         // Initialize components
         this.renderer = new PianoRenderer(this);

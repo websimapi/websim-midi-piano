@@ -4,9 +4,13 @@ import { MidiPlayer } from './midi-player.js';
 class App {
     constructor() {
         this.piano = new Piano();
-        this.midiPlayer = new MidiPlayer(this.piano);
+        // The piano needs to be rendered before other components that depend on its layout
+        this.piano.onPianoRendered = () => {
+            this.midiPlayer = new MidiPlayer(this.piano);
+        };
         
         this.setupEventListeners();
+        this.piano.initializePiano(); // This will trigger the rendering and midiPlayer initialization
     }
     
     setupEventListeners() {
