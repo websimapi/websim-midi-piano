@@ -106,7 +106,7 @@ export class Piano {
                 this.changeOctave(-1);
                 return;
             }
-            if (e.code === 'Digit7') {
+            if (e.code === 'Numpad7' || e.code === 'Home') {
                 e.preventDefault();
                 this.changeOctave(1);
                 return;
