@@ -70,7 +70,9 @@ export class Piano {
         
         // Define keyboard key labels in order for playable keys
         const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\', '7/Home'];
-        let blackKeyIndex = 0;
+        const blackKeyLabels = ['2', '3', '5', '6', '7', '9', '0', '-', '=', '⌫']; // Using symbol for backspace
+        let whiteKeyLabelIndex = 0;
+        let blackKeyLabelIndex = 0;
         
         // Create a visual TAB key on the left (non-playable, just for reference)
         const tabKey = document.createElement('div');
@@ -90,8 +92,8 @@ export class Piano {
                 whiteKey.dataset.note = noteWithOctave;
                 
                 // Label with keyboard keys (or leave blank if no more labels)
-                whiteKey.textContent = whiteKeyLabels[whiteKeyIndex] || '';
-                whiteKeyIndex++;
+                whiteKey.textContent = whiteKeyLabels[whiteKeyLabelIndex] || '';
+                whiteKeyLabelIndex++;
                 
                 whiteKey.addEventListener('mousedown', () => this.playNote(noteWithOctave));
                 whiteKey.addEventListener('mouseup', () => this.stopNote(noteWithOctave));
@@ -108,8 +110,8 @@ export class Piano {
                     blackKey.className = 'piano-key black-key';
                     blackKey.dataset.note = blackNoteWithOctave;
                     
-                    blackKey.textContent = blackKeyLabels[blackKeyIndex] || '';
-                    blackKeyIndex++;
+                    blackKey.textContent = blackKeyLabels[blackKeyLabelIndex] || '';
+                    blackKeyLabelIndex++;
                     
                     blackKey.addEventListener('mousedown', () => this.playNote(blackNoteWithOctave));
                     blackKey.addEventListener('mouseup', () => this.stopNote(blackNoteWithOctave));
