@@ -20,6 +20,7 @@ class App {
                 const success = await this.midiPlayer.loadMidi(file);
                 if (success) {
                     playBtn.disabled = false;
+                    playBtn.textContent = 'Play';
                     console.log('MIDI file loaded successfully');
                 } else {
                     alert('Error loading MIDI file');
@@ -28,15 +29,23 @@ class App {
         });
         
         playBtn.addEventListener('click', () => {
-            this.midiPlayer.play();
-            playBtn.disabled = true;
-            stopBtn.disabled = false;
+            if (this.midiPlayer.isPlaying) {
+                this.midiPlayer.pause();
+                playBtn.textContent = 'Play';
+                stopBtn.disabled = false;
+            } else {
+                this.midiPlayer.play();
+                playBtn.textContent = 'Pause';
+                playBtn.disabled = false;
+                stopBtn.disabled = false;
+            }
         });
         
         stopBtn.addEventListener('click', () => {
             this.midiPlayer.stop();
             playBtn.disabled = false;
             stopBtn.disabled = true;
+            playBtn.textContent = 'Play';
         });
     }
 }
@@ -45,4 +54,3 @@ class App {
 document.addEventListener('DOMContentLoaded', () => {
     new App();
 });
-

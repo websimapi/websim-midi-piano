@@ -1,4 +1,5 @@
 import { Midi } from 'tone';
+import * as Tone from 'tonejs';
 
 export class MidiPlayer {
     constructor(piano) {
@@ -18,6 +19,7 @@ export class MidiPlayer {
         this.lookaheadTime = 5; // seconds to look ahead for notes
         this.fallTime = 5; // seconds for notes to fall from top to piano
         this.lastScheduleTime = 0; // Track last time we scheduled notes
+        this.pausedTime = null;
         
         this.setupCanvas();
     }
@@ -49,21 +51,50 @@ export class MidiPlayer {
     }
     
     play() {
-        if (!this.midiData || this.isPlaying) return;
-        
-        this.isPlaying = true;
-        this.startTime = performance.now(); // Use high-resolution timer
-        this.currentTime = 0;
-        this.fallingNotes = [];
-        this.scheduledNotes.clear();
-        this.lastScheduleTime = 0;
-        
-        this.scheduleInitialNotes();
-        this.animate();
+        if (!this.midiData) return;
+        if (this.isPlaying) return;
+        // Resume from pause
+        if (this.pausedTime != null) {
+            this.isPlaying = true;
+            if (Tone.context.state !== 'running') {
+                Tone.context.resume();
+            }
+            this.startTime = performance.now() - this.pausedTime * 1000;
+            this.animate();
+        } else {
+            // Fresh start
+            this.isPlaying = true;
+            this.pausedTime = null;
+            this.startTime = performance.now();
+            this.currentTime = 0;
+            this.fallingNotes = [];
+            this.scheduledNotes.clear();
+            this.activeNotesByFallingNote.clear();
+            this.lastScheduleTime = 0;
+            this.scheduleInitialNotes();
+            this.animate();
+        }
+    }
+    
+    pause() {
+        if (!this.isPlaying) return;
+        this.isPlaying = false;
+        // Record paused playback time
+        this.pausedTime = this.currentTime;
+        // Stop animation loop
+        if (this.animationId) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+        }
+        // Suspend audio context to pause sound
+        if (Tone.context.state === 'running') {
+            Tone.context.suspend();
+        }
     }
     
     stop() {
         this.isPlaying = false;
+        this.pausedTime = null;
         this.currentTime = 0;
         this.fallingNotes = [];
         this.activeNotesByFallingNote.clear();
