@@ -105,11 +105,32 @@ export class MidiPlayer {
         // Sort notes by time
         allNotes.sort((a, b) => a.time - b.time);
         
-        // Schedule notes that should start falling now
+        // Schedule notes that should start falling now (accounting for sub-keyboard shifts)
         allNotes.forEach(note => {
             if (note.time <= this.fallTime) {
+                const noteKey = `${note.name}-${note.time}`;
+                // Save current shift states
+                const oldLeft = this.piano.isLeftShiftDown;
+                const oldRight = this.piano.isRightShiftDown;
+                const mainOctave = this.piano.currentOctave;
+                const octave = parseInt(note.name.match(/\d+$/)[0]);
+                let desiredLeft = oldLeft;
+                let desiredRight = oldRight;
+                if (octave < mainOctave) {
+                    desiredLeft = octave < (mainOctave - 1);
+                }
+                if (octave > mainOctave + 1) {
+                    desiredRight = octave > (mainOctave + 2);
+                }
+                this.piano.setLeftShiftDown(desiredLeft);
+                this.piano.setRightShiftDown(desiredRight);
+                
                 this.createFallingNote(note);
-                this.scheduledNotes.add(`${note.name}-${note.time}`);
+                this.scheduledNotes.add(noteKey);
+                
+                // Restore original shift states
+                this.piano.setLeftShiftDown(oldLeft);
+                this.piano.setRightShiftDown(oldRight);
             }
         });
     }
@@ -134,15 +155,34 @@ export class MidiPlayer {
             });
         });
         
-        // Schedule notes that should start falling soon
+        // Schedule notes that should start falling soon (accounting for sub-keyboard shifts)
         allNotes.forEach(note => {
             const noteKey = `${note.name}-${note.time}`;
             const timeTillNote = note.time - this.currentTime;
             
-            // Schedule note if it should start falling soon and hasn't been scheduled
             if (timeTillNote <= this.fallTime && timeTillNote > -0.1 && !this.scheduledNotes.has(noteKey)) {
+                // Save current shift states
+                const oldLeft = this.piano.isLeftShiftDown;
+                const oldRight = this.piano.isRightShiftDown;
+                const mainOctave = this.piano.currentOctave;
+                const octave = parseInt(note.name.match(/\d+$/)[0]);
+                let desiredLeft = oldLeft;
+                let desiredRight = oldRight;
+                if (octave < mainOctave) {
+                    desiredLeft = octave < (mainOctave - 1);
+                }
+                if (octave > mainOctave + 1) {
+                    desiredRight = octave > (mainOctave + 2);
+                }
+                this.piano.setLeftShiftDown(desiredLeft);
+                this.piano.setRightShiftDown(desiredRight);
+                
                 this.createFallingNote(note);
                 this.scheduledNotes.add(noteKey);
+                
+                // Restore original shift states
+                this.piano.setLeftShiftDown(oldLeft);
+                this.piano.setRightShiftDown(oldRight);
             }
         });
     }
