@@ -208,16 +208,15 @@ export class Piano {
     highlightKey(note, active) {
         const keyElement = document.querySelector(`[data-note="${note}"]`);
         if (keyElement) {
-            // Clear any animation-related styles to reset the key's appearance.
-            keyElement.style.backgroundImage = ''; 
-            keyElement.style.backgroundSize = ''; 
-            keyElement.style.backgroundPosition = ''; 
-            keyElement.style.transition = '';
-
             if (active) {
                 keyElement.classList.add('active');
             } else {
                 keyElement.classList.remove('active');
+                // Clear any existing fill animation styles when note is released
+                keyElement.style.background = '';
+                keyElement.style.transition = '';
+                keyElement.style.backgroundSize = '';
+                keyElement.style.backgroundPosition = '';
             }
         }
     }

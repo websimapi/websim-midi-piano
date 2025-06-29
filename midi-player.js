@@ -320,27 +320,28 @@ export class MidiPlayer {
         const keyElement = document.querySelector(`[data-note="${note.name}"]`);
         if (!keyElement) return;
 
-        // Ensure key is visually active (this might be redundant, but safe)
+        // Ensure key is visually active
         keyElement.classList.add('active');
 
-        // Define colors for the wipe animation
+        // Define colors for the gradient wipe
         const activeColor = note.isBlack ? '#ff6b6b' : '#4ecdc4';
         const inactiveColor = note.isBlack ? '#333' : '#f0f0f0';
 
-        // Set up the background for a top-to-bottom wipe animation.
-        // We create a gradient that's twice the height of the key.
-        // The top half is the active color, the bottom half is the inactive color.
-        keyElement.style.backgroundSize = '100% 200%';
-        keyElement.style.backgroundImage = `linear-gradient(to bottom, ${activeColor} 50%, ${inactiveColor} 50%)`;
+        // Set up the gradient for the wipe animation.
+        // It's a gradient from active color to inactive color.
+        keyElement.style.background = `linear-gradient(to bottom, ${activeColor}, ${activeColor} 50%, ${inactiveColor} 50%, ${inactiveColor})`;
         
-        // Start with the background position showing only the bottom (inactive) half.
+        // The background is twice the height of the key.
+        keyElement.style.backgroundSize = '100% 200%';
+        
+        // Start with the background positioned to only show the inactive color at the bottom.
         keyElement.style.backgroundPosition = '0% 100%';
 
-        // This forces a reflow, ensuring the transition applies correctly from the initial state.
-        void keyElement.offsetWidth; 
+        // This forces a reflow, making the transition work reliably.
+        void keyElement.offsetWidth;
 
-        // Set the transition to animate the background-position over the note's duration.
-        // This will "wipe" the active color from top to bottom.
+        // Animate the background position over the duration of the note.
+        // This will slide the gradient up, revealing the active color from top to bottom.
         keyElement.style.transition = `background-position ${note.duration}s linear`;
         keyElement.style.backgroundPosition = '0% 0%';
     }
