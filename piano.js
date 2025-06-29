@@ -251,7 +251,9 @@ export class Piano {
             { label: 'N5', code: 'Numpad5' },
             { label: 'N-ADD', code: 'NumpadAdd' },
             { label: 'N-SUB', code: 'NumpadSubtract' },
-            { label: 'N-MUL', code: 'NumpadMultiply' }
+            { label: 'N-MUL', code: 'NumpadMultiply' },
+            { label: 'N9', code: 'Numpad9' },
+            { label: 'N/', code: 'NumpadDivide' }
         ];
         let blackKeyIndex = 0;
         const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
