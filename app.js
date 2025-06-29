@@ -21,7 +21,12 @@ class App {
         const delayValueSpan = document.getElementById('delay-value');
         
         delaySlider.addEventListener('input', () => {
-            delayValueSpan.textContent = delaySlider.value;
+            const newDelay = parseFloat(delaySlider.value);
+            delayValueSpan.textContent = newDelay;
+            // Update the midi player with the new delay if a file is loaded
+            if (this.midiPlayer) {
+                this.midiPlayer.updateMidiDelay(newDelay);
+            }
         });
 
         midiFileInput.addEventListener('change', async (e) => {

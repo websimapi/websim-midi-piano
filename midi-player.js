@@ -24,7 +24,42 @@ export class MidiPlayer {
     }
 
     async loadMidi(file, timeOffset) {
+        if (this.isPlaying) {
+            this.stop();
+        }
         return await this.midiLoader.loadMidi(file, timeOffset);
+    }
+
+    updateMidiDelay(timeOffset) {
+        // Only update if a MIDI file is actually loaded.
+        if (!this.midiLoader.rawMidiBuffer) return;
+
+        // If it's playing, stop it first to apply changes cleanly.
+        if (this.isPlaying) {
+            this.stop();
+        }
+        // Also clear any paused state
+        this.pausedTime = null;
+        this.currentTime = 0;
+
+        // Re-process the MIDI with the new delay
+        this.midiLoader.applyTimeOffset(timeOffset);
+
+        // Reset visualizers and schedulers
+        this.fallingNotesRenderer.reset();
+        this.activeNotesByFallingNote.clear();
+        this.lastScheduleTime = 0;
+
+        // Reset play button state to 'Play' as playback has been stopped/reset
+        const playBtn = document.getElementById('play-btn');
+        if (playBtn) {
+            playBtn.textContent = 'Play';
+            playBtn.disabled = false;
+        }
+        const stopBtn = document.getElementById('stop-btn');
+        if (stopBtn) {
+            stopBtn.disabled = true;
+        }
     }
 
     play() {
