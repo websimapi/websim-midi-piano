@@ -156,35 +156,35 @@ export class Piano {
         
         const octaveShift = this.isLeftShiftDown ? -1 : 0;
 
-        // Correctly descending notes for Z, X, C...
-        // The keys are Z, X, C, V, B, N, M, ',', '.', '/'
-        // Their notes should be the ones below the main keyboard's C4 (when currentOctave is 4).
-        // That is: B3, A3, G3, F3, E3, D3, C3...
-        // The physical layout is Z, X, C ... so we map them to notes going up from a lower octave start.
-        
+        // The keys Z, X, C, V, B, N, M, ',', '.', '/' should map to notes below the main keyboard.
+        // If main 'Q' is C4, '/' should be B3, '.' should be A3, ',' should be G3, and so on.
+        const whiteKeyCodes = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'];
         const whiteKeyLabels = ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
-        const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
         
-        let currentOctave = this.currentOctave - 2 + octaveShift;
+        // This is the correct sequence of notes ascending from Z to /.
+        // B3 is the note before C4. Counting down 10 white notes from B3 gives us G2.
+        const notes = ['G', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'A', 'B'];
+        let startOctave = this.currentOctave - 2 + octaveShift;
+        let currentOctave = startOctave;
 
         for (let i = 0; i < whiteKeyLabels.length; i++) {
             const noteName = notes[i];
             
-            if (i > 0 && noteName === 'C') {
+            // Octave increases after B and not before C.
+            if (i > 0 && notes[i-1] === 'B') {
                 currentOctave++;
             }
             const note = `${noteName}${currentOctave}`;
-            const whiteKey = this.createKeyElement('white', note, whiteKeyLabels[i]);
+            const whiteKey = this.createKeyElement('white', note, whiteKeyLabels[i], whiteKeyCodes[i]);
             leftPianoEl.appendChild(whiteKey);
 
-            if (['E', 'F', 'G', 'A', 'C', 'D'].includes(noteName)) {
-                 const blackNoteName = (noteName === 'E' || noteName === 'B') ? null : `${noteName}#`;
-                 if (!blackNoteName) continue;
-
+            // Add black keys
+            if (!['B', 'E'].includes(noteName)) {
+                 const blackNoteName = `${noteName}#`;
                  const blackNote = `${blackNoteName}${currentOctave}`;
                  
-                 const blackKey = this.createKeyElement('black', blackNote, '');
-                 // Position needs to account for the L-SHIFT key.
+                 const blackKey = this.createKeyElement('black', blackNote, '', null); // No direct key mapping
+                 // Position needs to account for the L-SHIFT key and the key's position
                  const leftPosition = (i * 47) + 30 + 47; 
                  blackKey.style.left = `${leftPosition}px`;
                  leftPianoEl.appendChild(blackKey);
@@ -202,26 +202,43 @@ export class Piano {
 
         // Key labels match the physical keyboard for the right sub-keyboard
         const whiteKeyConfig = [
-            { key: 'R-SHIFT', label: 'R-SHIFT' }, { key: 'ArrowUp', label: '↑' }, 
-            { key: 'Numpad1', label: 'N1' }, { key: 'Numpad2', label: 'N2' }, { key: 'Numpad3', label: 'N3' },
-            { key: 'ArrowLeft', label: '←' }, { key: 'ArrowDown', label: '↓' }, { key: 'ArrowRight', label: '→' },
-            { key: 'Numpad0', label: 'N0' }, { key: 'NumpadDecimal', label: '.' }
+            { key: 'R-SHIFT', label: 'R-SHIFT', code: 'ShiftRight' }, 
+            { key: 'ArrowUp', label: '↑', code: 'ArrowUp' }, 
+            { key: 'Numpad1', label: 'N1', code: 'Numpad1' }, 
+            { key: 'Numpad2', label: 'N2', code: 'Numpad2' }, 
+            { key: 'Numpad3', label: 'N3', code: 'Numpad3' },
+            { key: 'ArrowLeft', label: '←', code: 'ArrowLeft' }, 
+            { key: 'ArrowDown', label: '↓', code: 'ArrowDown' }, 
+            { key: 'ArrowRight', label: '→', code: 'ArrowRight' },
+            { key: 'Numpad0', label: 'N0', code: 'Numpad0' }, 
+            { key: 'NumpadDecimal', label: '.', code: 'NumpadDecimal' }
         ];
         
         const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
-        for (let i = 0; i < whiteKeyConfig.length; i++) {
-            const noteName = notes[i % 7];
-            if (i > 0 && noteName === 'C') {
+        // Correctly handle the functional R-SHIFT key at the start
+        const rShiftKey = this.createKeyElement('white', '', 'R-SHIFT', 'ShiftRight');
+        rShiftKey.classList.add('function-key');
+        rShiftKey.id = 'right-shift-key'; // For highlighting
+         if (this.isRightShiftDown) {
+            rShiftKey.classList.add('active');
+        }
+        rightPianoEl.appendChild(rShiftKey);
+        
+        // Start from the second item for playable keys
+        for (let i = 1; i < whiteKeyConfig.length; i++) {
+            const noteName = notes[(i-1) % 7];
+            if (i > 1 && noteName === 'C') {
                 startOctave++;
             }
             const note = `${noteName}${startOctave}`;
-            const whiteKey = this.createKeyElement('white', note, whiteKeyConfig[i].label);
+            const whiteKey = this.createKeyElement('white', note, whiteKeyConfig[i].label, whiteKeyConfig[i].code);
             rightPianoEl.appendChild(whiteKey);
 
             if (['C', 'D', 'F', 'G', 'A'].includes(noteName)) {
                 const blackNote = `${noteName}#${startOctave}`;
-                const blackKey = this.createKeyElement('black', blackNote, ''); // No keyboard mapping for these
+                const blackKey = this.createKeyElement('black', blackNote, '', null); // No keyboard mapping for these
+                // Adjust left position to account for R-SHIFT key
                 const leftPosition = (i * 47) + 30;
                 blackKey.style.left = `${leftPosition}px`;
                 rightPianoEl.appendChild(blackKey);
@@ -229,20 +246,19 @@ export class Piano {
         }
         
         // Add visual shift key at the end
-        const shiftKey = document.createElement('div');
-        shiftKey.id = 'right-shift-key';
-        shiftKey.className = 'piano-key white-key function-key';
-        if (this.isRightShiftDown) {
-            shiftKey.classList.add('active');
-        }
-        shiftKey.textContent = 'N-ENTER';
-        rightPianoEl.appendChild(shiftKey);
+        const enterKey = this.createKeyElement('white', '', 'N-ENTER', 'NumpadEnter');
+        enterKey.classList.add('function-key');
+        enterKey.id = 'numpad-enter-key'; // For highlighting
+        rightPianoEl.appendChild(enterKey);
     }
 
-    createKeyElement(type, note, label) {
+    createKeyElement(type, note, label, code = null) {
         const key = document.createElement('div');
         key.className = `piano-key ${type}-key`;
         key.dataset.note = note;
+        if(code) {
+            key.dataset.code = code;
+        }
         key.textContent = label;
 
         key.addEventListener('mousedown', () => this.playNote(note));
@@ -260,15 +276,7 @@ export class Piano {
         document.addEventListener('keydown', (e) => {
             if (e.repeat) return;
             
-            // Give a unique attribute to each physical key label for easier lookup
-            const keyMap = {
-                ...this.whiteKeyMap, ...this.blackKeyMap,
-                ...this.subKeyboards.left.white, ...this.subKeyboards.left.black,
-                ...this.subKeyboards.right.white, ...this.subKeyboards.right.black,
-            };
-            const noteName = keyMap[e.code];
-
-            // Handle Shift keys
+            // Handle Shift keys first
             if (e.code === 'ShiftLeft') {
                 e.preventDefault();
                 if (!this.isLeftShiftDown) {
@@ -279,6 +287,7 @@ export class Piano {
             }
             if (e.code === 'NumpadEnter') {
                 e.preventDefault();
+                document.getElementById('numpad-enter-key')?.classList.add('active');
                 if (!this.isRightShiftDown) {
                     this.isRightShiftDown = true;
                     this.initializeRightSubKeyboard();
@@ -299,79 +308,10 @@ export class Piano {
                 return;
             }
             
-            // Handle note playing
-            let note = null;
-            let octaveOffset = 0;
-            
-            if (this.whiteKeyMap[e.code]) {
-                note = this.whiteKeyMap[e.code];
-            } else if (this.blackKeyMap[e.code]) {
-                note = this.blackKeyMap[e.code];
-            } else if (this.subKeyboards.left.white[e.code] || this.subKeyboards.left.black[e.code]) {
-                // The note calculation for sub-keyboards was complex and error-prone.
-                // Since we build the DOM with the correct note in `data-note`, let's find the element
-                // and use its `data-note` attribute directly.
-                const subKeyboardEl = document.getElementById('left-sub-keyboard');
-                const keyLabel = e.code.replace('Key', '').replace('Digit','');
-                
-                // This is still not robust enough. We need a unique way to identify which key is pressed.
-                // Let's add a `data-code` attribute to each key we create.
-                // This will be added in the createKeyElement function and the initialization functions.
-                // For now, let's revert to the original calculation and fix it.
-                if (this.subKeyboards.left.white[e.code]) {
-                    note = this.subKeyboards.left.white[e.code];
-                } else {
-                    note = this.subKeyboards.left.black[e.code];
-                }
-                
-                // Correct octave calculation for left sub-keyboard
-                const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
-                const keyIndex = Object.keys(this.subKeyboards.left.white).indexOf(e.code);
-                
-                let baseOctave = this.currentOctave - 2;
-                if(notes.indexOf(note) >= 5) { // C and above
-                     baseOctave = this.currentOctave - 1;
-                }
-                octaveOffset = baseOctave - this.currentOctave;
-
-                if (this.isLeftShiftDown) octaveOffset -= 1;
-
-            } else if (this.subKeyboards.right.white[e.code]) {
-                note = this.subKeyboards.right.white[e.code];
-                const rightWhiteKeys = Object.keys(this.subKeyboards.right.white);
-                const keyIndex = rightWhiteKeys.indexOf(e.code);
-                octaveOffset = 2; // Starts 2 octaves above main
-                if (keyIndex >= 7) octaveOffset = 3; // After 7 keys, we are in the next octave
-                if (this.isRightShiftDown) octaveOffset += 1;
-            }
-            
-            if (note) {
-                // Determine octave based on key position for main keyboard
-                if(this.whiteKeyMap[e.code] || this.blackKeyMap[e.code]) {
-                    const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
-                    const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
-
-                    // Numpad7 and Home are part of the whiteKeyMap but should be handled as a single logical key position
-                    const isLastWhiteKey = e.code === 'Numpad7' || e.code === 'Home';
-                    
-                    if (whiteKeyIndex > 6 || blackKeyIndex > 4 || isLastWhiteKey) {
-                        octaveOffset = 1;
-                    } else {
-                        octaveOffset = 0;
-                    }
-                }
-                
-                const noteWithOctave = `${note}${this.currentOctave + octaveOffset}`;
-                const keyEl = document.querySelector(`[data-note="${noteWithOctave}"]`);
-                if(keyEl){
-                    this.playNote(noteWithOctave);
-                } else {
-                    // Fallback for complex shift cases
-                    const shiftedNote = `${note}${this.currentOctave + octaveOffset + (this.isLeftShiftDown ? -1 : (this.isRightShiftDown ? 1 : 0))}`;
-                    if(document.querySelector(`[data-note="${shiftedNote}"]`)){
-                        this.playNote(shiftedNote);
-                    }
-                }
+            // Find the key element by its code and play its note
+            const keyEl = document.querySelector(`[data-code="${e.code}"]`);
+            if (keyEl && keyEl.dataset.note) {
+                 this.playNote(keyEl.dataset.note);
             }
         });
         
@@ -385,79 +325,16 @@ export class Piano {
             }
             if (e.code === 'NumpadEnter') {
                 e.preventDefault();
+                document.getElementById('numpad-enter-key')?.classList.remove('active');
                 this.isRightShiftDown = false;
                 this.initializeRightSubKeyboard();
                 return;
             }
 
-            let note = null;
-            let octaveOffset = 0;
-            let shiftedOctaveOffset = 0;
-            
-            if (this.whiteKeyMap[e.code]) {
-                note = this.whiteKeyMap[e.code];
-            } else if (this.blackKeyMap[e.code]) {
-                note = this.blackKeyMap[e.code];
-            } else if (this.subKeyboards.left.white[e.code] || this.subKeyboards.left.black[e.code]) {
-                // The note calculation for sub-keyboards was complex and error-prone.
-                // Since we build the DOM with the correct note in `data-note`, let's find the element
-                // and use its `data-note` attribute directly.
-                const subKeyboardEl = document.getElementById('left-sub-keyboard');
-                const keyLabel = e.code.replace('Key', '').replace('Digit','');
-                
-                // This is still not robust enough. We need a unique way to identify which key is pressed.
-                // Let's add a `data-code` attribute to each key we create.
-                // This will be added in the createKeyElement function and the initialization functions.
-                // For now, let's revert to the original calculation and fix it.
-                if (this.subKeyboards.left.white[e.code]) {
-                    note = this.subKeyboards.left.white[e.code];
-                } else {
-                    note = this.subKeyboards.left.black[e.code];
-                }
-                
-                // Correct octave calculation for left sub-keyboard
-                const notes = ['E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
-                const keyIndex = Object.keys(this.subKeyboards.left.white).indexOf(e.code);
-                
-                let baseOctave = this.currentOctave - 2;
-                if(notes.indexOf(note) >= 5) { // C and above
-                     baseOctave = this.currentOctave - 1;
-                }
-                octaveOffset = baseOctave - this.currentOctave;
-
-                if (this.isLeftShiftDown) octaveOffset -= 1;
-
-            } else if (this.subKeyboards.right.white[e.code]) {
-                note = this.subKeyboards.right.white[e.code];
-                const rightWhiteKeys = Object.keys(this.subKeyboards.right.white);
-                const keyIndex = rightWhiteKeys.indexOf(e.code);
-                octaveOffset = 2;
-                if (keyIndex >= 7) octaveOffset = 3;
-                shiftedOctaveOffset = octaveOffset + 1;
-            }
-            
-            if (note) {
-                if(this.whiteKeyMap[e.code] || this.blackKeyMap[e.code]) {
-                    const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
-                    const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
-    
-                    // Numpad7 and Home are part of the whiteKeyMap but should be handled as a single logical key position
-                    const isLastWhiteKey = e.code === 'Numpad7' || e.code === 'Home';
-                    
-                    if (whiteKeyIndex > 6 || blackKeyIndex > 4 || isLastWhiteKey) {
-                        octaveOffset = 1;
-                    } else {
-                        octaveOffset = 0;
-                    }
-                }
-                
-                const noteWithOctave = `${note}${this.currentOctave + octaveOffset}`;
-                this.stopNote(noteWithOctave);
-
-                if (shiftedOctaveOffset !== 0) {
-                    const shiftedNote = `${note}${this.currentOctave + shiftedOctaveOffset}`;
-                    this.stopNote(shiftedNote);
-                }
+            // Find the key element by its code and stop its note
+            const keyEl = document.querySelector(`[data-code="${e.code}"]`);
+            if (keyEl && keyEl.dataset.note) {
+                this.stopNote(keyEl.dataset.note);
             }
         });
     }
