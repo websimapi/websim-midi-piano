@@ -48,6 +48,11 @@ export class MidiPlayer {
             return false;
         }
     }
+
+    // Delegate to CanvasRenderer so NoteScheduler can fetch key positions
+    getKeyPosition(noteName) {
+        return this.canvasRenderer.getKeyPosition(noteName);
+    }
     
     play() {
         if (!this.midiData) return;
