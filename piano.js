@@ -25,6 +25,9 @@ export class Piano {
             'Digit2': 'C#', 'Digit3': 'D#', 'Digit5': 'F#', 'Digit6': 'G#', 'Digit7': 'A#',
             'Digit9': 'C#', 'Digit0': 'D#', 'Minus': 'F#', 'Equal': 'G#', 'Backspace': 'A#'
         };
+        
+        this.reversedWhiteKeyMap = this.invertMap(this.whiteKeyMap);
+        this.reversedBlackKeyMap = this.invertMap(this.blackKeyMap);
 
         this.subKeyboards = {
             left: {
@@ -53,6 +56,18 @@ export class Piano {
         this.setupKeyboardListeners();
     }
     
+    invertMap(map) {
+        const inverted = {};
+        for (const key in map) {
+            const value = map[key];
+            if (!inverted[value]) {
+                inverted[value] = [];
+            }
+            inverted[value].push(key);
+        }
+        return inverted;
+    }
+
     initializePiano() {
         this.initializeMainPiano();
         this.initializeLeftSubKeyboard();
@@ -73,6 +88,9 @@ export class Piano {
         const blackKeyLabels = ['2', '3', '5', '6', '7', '9', '0', '-', '=', '⌫']; // Using symbol for backspace
         let whiteKeyLabelIndex = 0;
         let blackKeyLabelIndex = 0;
+
+        let whiteKeyMapIndex = 0;
+        let blackKeyMapIndex = 0;
         
         // Create a visual TAB key on the left (non-playable, just for reference)
         const tabKey = document.createElement('div');
@@ -90,6 +108,13 @@ export class Piano {
                 
                 whiteKey.className = 'piano-key white-key';
                 whiteKey.dataset.note = noteWithOctave;
+                
+                // Assign data-code for keyboard events
+                const codesForNote = this.reversedWhiteKeyMap[note] || [];
+                const code = codesForNote[octave] || codesForNote[0];
+                if (code) {
+                    whiteKey.dataset.code = code;
+                }
                 
                 // Label with keyboard keys (or leave blank if no more labels)
                 whiteKey.textContent = whiteKeyLabels[whiteKeyLabelIndex] || '';
@@ -109,6 +134,13 @@ export class Piano {
                     
                     blackKey.className = 'piano-key black-key';
                     blackKey.dataset.note = blackNoteWithOctave;
+
+                    // Assign data-code for keyboard events
+                    const codesForBlackNote = this.reversedBlackKeyMap[blackNote] || [];
+                    const blackCode = codesForBlackNote[octave] || codesForBlackNote[0];
+                    if (blackCode) {
+                        blackKey.dataset.code = blackCode;
+                    }
                     
                     blackKey.textContent = blackKeyLabels[blackKeyLabelIndex] || '';
                     blackKeyLabelIndex++;
