@@ -81,6 +81,9 @@ export class MidiPlayer {
         for (const note of this.piano.activeKeys) {
             this.piano.stopNote(note);
         }
+        // Reset sub-keyboards to default when playback stops
+        this.piano.setLeftShiftDown(false);
+        this.piano.setRightShiftDown(false);
     }
     
     scheduleInitialNotes() {
@@ -209,7 +212,18 @@ export class MidiPlayer {
         if (!this.isPlaying) return;
         
         this.currentTime = (performance.now() - this.startTime) / 1000;
-        
+
+        // Auto-shift sub-keyboards based on actively playing falling notes
+        const mainOctave = this.piano.currentOctave;
+        const leftShiftNeeded = this.fallingNotes.some(n =>
+            n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) < mainOctave
+        );
+        const rightShiftNeeded = this.fallingNotes.some(n =>
+            n.played && !n.released && parseInt(n.name.match(/\d+$/)[0]) > mainOctave + 1
+        );
+        this.piano.setLeftShiftDown(leftShiftNeeded);
+        this.piano.setRightShiftDown(rightShiftNeeded);
+
         // Clear canvas
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
@@ -220,34 +234,9 @@ export class MidiPlayer {
             
             // Note's bottom should hit the line, so its top is at targetY
             note.y = note.targetY - (timeToHit * this.noteSpeed);
-            
+
             // Play note when it reaches the right time
             if (!note.played && this.currentTime >= note.time - 0.05) {
-                // Auto-shift sub-keyboards for this MIDI note
-                const mainOctave = this.piano.currentOctave;
-                // Reset both shifts
-                this.piano.setLeftShiftDown(false);
-                this.piano.setRightShiftDown(false);
-                // Determine needed shift based on note octave
-                const octaveMatch = note.name.match(/\d+$/);
-                if (octaveMatch) {
-                    const noteOctave = parseInt(octaveMatch[0], 10);
-                    // Left sub-keyboard
-                    if (noteOctave < mainOctave) {
-                        // Shift further down if more than one octave below
-                        if (noteOctave <= mainOctave - 2) {
-                            this.piano.setLeftShiftDown(true);
-                        }
-                    }
-                    // Right sub-keyboard
-                    else if (noteOctave > mainOctave + 1) {
-                        // Shift further up if more than one octave above
-                        if (noteOctave >= mainOctave + 3) {
-                            this.piano.setRightShiftDown(true);
-                        }
-                    }
-                }
-                
                 this.piano.playNote(note.name);
                 note.played = true;
                 this.activeNotesByFallingNote.set(note.id, note.name);
