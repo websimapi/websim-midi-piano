@@ -216,25 +216,6 @@ export class MidiPlayer {
         };
     }
     
-    getKeyElement(noteName) {
-        // Find the matching key element for a note name, mapping to visible octaves if needed
-        let element = document.querySelector(`[data-note="${noteName}"]`);
-        if (!element) {
-            const noteMatch = noteName.match(/^([A-G]#?)(\d+)$/);
-            if (noteMatch) {
-                const [, notePart] = noteMatch;
-                const currentOctave = this.piano.currentOctave;
-                const visibleOctaves = [currentOctave, currentOctave + 1];
-                for (const oct of visibleOctaves) {
-                    const mappedNote = `${notePart}${oct}`;
-                    element = document.querySelector(`[data-note="${mappedNote}"]`);
-                    if (element) break;
-                }
-            }
-        }
-        return element;
-    }
-    
     animate() {
         if (!this.isPlaying) return;
         
@@ -336,7 +317,7 @@ export class MidiPlayer {
     }
 
     startKeyHitAnimation(note) {
-        const keyElement = this.getKeyElement(note.name);
+        const keyElement = document.querySelector(`[data-note="${note.name}"]`);
         if (!keyElement) return;
 
         // Determine gradient fill based on key type

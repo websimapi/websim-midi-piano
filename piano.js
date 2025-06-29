@@ -23,6 +23,24 @@ export class Piano {
             'Digit9': 'C#', 'Digit0': 'D#', 'Minus': 'F#', 'Equal': 'G#', 'Backspace': 'A#'
         };
         
+        // Mini keyboards mapping for notes below and above main range
+        this.miniLeftKeyMap = {
+            'ShiftLeft': 'G', 'KeyZ': 'F', 'KeyX': 'E',
+            'KeyC': 'D', 'KeyV': 'C', 'KeyB': 'B'
+        };
+        this.miniLeftKeyLabels = {
+            'ShiftLeft': 'LShift', 'KeyZ': 'Z', 'KeyX': 'X',
+            'KeyC': 'C', 'KeyV': 'V', 'KeyB': 'B'
+        };
+        
+        this.miniRightKeyMap = {
+            'KeyN': 'C', 'KeyM': 'D', 'Comma': 'E',
+            'Period': 'F', 'Slash': 'G', 'ShiftRight': 'A'
+        };
+        this.miniRightKeyLabels = {
+            'KeyN': 'N', 'KeyM': 'M', 'Comma': ',', 'Period': '.', 'Slash': '/', 'ShiftRight': 'RShift'
+        };
+        
         this.initializePiano();
         this.setupKeyboardListeners();
     }
@@ -99,6 +117,52 @@ export class Piano {
         if (this.onPianoRendered) {
             this.onPianoRendered();
         }
+        
+        // Initialize mini keyboards below main keyboard
+        this.initializeSubPianos();
+    }
+    
+    // Generate mini keyboards for notes below and above main range
+    initializeSubPianos() {
+        const leftContainer = document.getElementById('mini-piano-left');
+        const rightContainer = document.getElementById('mini-piano-right');
+        if (!leftContainer || !rightContainer) return;
+        leftContainer.innerHTML = '';
+        rightContainer.innerHTML = '';
+        
+        // Left mini keyboard (notes below main)
+        Object.keys(this.miniLeftKeyMap).forEach(code => {
+            const notePart = this.miniLeftKeyMap[code];
+            const label = this.miniLeftKeyLabels[code];
+            const noteWithOctave = `${notePart}${this.currentOctave - 1}`;
+            const keyEl = document.createElement('div');
+            keyEl.className = 'piano-key white-key mini' +
+                               (code.includes('Shift') ? ' function-key' : '');
+            keyEl.textContent = label;
+            keyEl.dataset.note = noteWithOctave;
+            keyEl.dataset.code = code;
+            keyEl.addEventListener('mousedown', () => this.playNote(noteWithOctave));
+            keyEl.addEventListener('mouseup',   () => this.stopNote(noteWithOctave));
+            keyEl.addEventListener('mouseleave',() => this.stopNote(noteWithOctave));
+            leftContainer.appendChild(keyEl);
+        });
+        
+        // Right mini keyboard (notes above main)
+        Object.keys(this.miniRightKeyMap).forEach(code => {
+            const notePart = this.miniRightKeyMap[code];
+            const label = this.miniRightKeyLabels[code];
+            const noteWithOctave = `${notePart}${this.currentOctave + 2}`;
+            const keyEl = document.createElement('div');
+            keyEl.className = 'piano-key white-key mini' +
+                               (code.includes('Shift') ? ' function-key' : '');
+            keyEl.textContent = label;
+            keyEl.dataset.note = noteWithOctave;
+            keyEl.dataset.code = code;
+            keyEl.addEventListener('mousedown', () => this.playNote(noteWithOctave));
+            keyEl.addEventListener('mouseup',   () => this.stopNote(noteWithOctave));
+            keyEl.addEventListener('mouseleave',() => this.stopNote(noteWithOctave));
+            rightContainer.appendChild(keyEl);
+        });
     }
     
     getKeyboardKeyForNote(note, isWhite) {
@@ -122,54 +186,55 @@ export class Piano {
                 return;
             }
             
-            // Handle note playing
+            // Handle note playing for main and mini keyboards
             let note = null;
             let octaveOffset = 0;
             
-            if (this.whiteKeyMap[e.code]) {
+            // check mini keyboards first
+            if (this.miniLeftKeyMap[e.code]) {
+                note = this.miniLeftKeyMap[e.code];
+                octaveOffset = -1;
+            } else if (this.miniRightKeyMap[e.code]) {
+                note = this.miniRightKeyMap[e.code];
+                octaveOffset = 2;
+            } else if (this.whiteKeyMap[e.code]) {
                 note = this.whiteKeyMap[e.code];
+                const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
+                if (whiteKeyIndex > 6) octaveOffset = 1;
             } else if (this.blackKeyMap[e.code]) {
                 note = this.blackKeyMap[e.code];
+                const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
+                if (blackKeyIndex > 4) octaveOffset = 1;
             }
             
             if (note) {
-                // Determine octave based on key position
-                const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
-                const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
-
-                // Numpad7 and Home are part of the whiteKeyMap but should be handled as a single logical key position
-                const isLastWhiteKey = e.code === 'Numpad7' || e.code === 'Home';
-                
-                if (whiteKeyIndex > 6 || blackKeyIndex > 4 || isLastWhiteKey) {
-                    octaveOffset = 1;
-                }
-                
                 const noteWithOctave = `${note}${this.currentOctave + octaveOffset}`;
                 this.playNote(noteWithOctave);
             }
         });
         
         document.addEventListener('keyup', (e) => {
+            // Handle note release for main and mini keyboards
             let note = null;
             let octaveOffset = 0;
             
-            if (this.whiteKeyMap[e.code]) {
+            if (this.miniLeftKeyMap[e.code]) {
+                note = this.miniLeftKeyMap[e.code];
+                octaveOffset = -1;
+            } else if (this.miniRightKeyMap[e.code]) {
+                note = this.miniRightKeyMap[e.code];
+                octaveOffset = 2;
+            } else if (this.whiteKeyMap[e.code]) {
                 note = this.whiteKeyMap[e.code];
+                const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
+                if (whiteKeyIndex > 6) octaveOffset = 1;
             } else if (this.blackKeyMap[e.code]) {
                 note = this.blackKeyMap[e.code];
+                const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
+                if (blackKeyIndex > 4) octaveOffset = 1;
             }
             
             if (note) {
-                const whiteKeyIndex = Object.keys(this.whiteKeyMap).indexOf(e.code);
-                const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
-
-                // Numpad7 and Home are part of the whiteKeyMap but should be handled as a single logical key position
-                const isLastWhiteKey = e.code === 'Numpad7' || e.code === 'Home';
-                
-                if (whiteKeyIndex > 6 || blackKeyIndex > 4 || isLastWhiteKey) {
-                    octaveOffset = 1;
-                }
-                
                 const noteWithOctave = `${note}${this.currentOctave + octaveOffset}`;
                 this.stopNote(noteWithOctave);
             }
@@ -211,7 +276,7 @@ export class Piano {
             // Clear any existing fill animation styles
             keyElement.style.background = ''; 
             keyElement.style.transition = '';
-
+            
             if (active) {
                 keyElement.classList.add('active');
             } else {
