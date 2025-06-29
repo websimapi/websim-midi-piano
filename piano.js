@@ -182,8 +182,8 @@ export class Piano {
         // The keys L-CTRL, L-SHIFT, Z, X, C, V, B, N, M, ',', '.', '/' should map to notes below the main keyboard.
         const whiteKeyCodes = ['ControlLeft', 'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'];
         const whiteKeyLabels = ['L-CTRL', 'L-SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'];
-        const blackKeyLabels = ['S', 'D', 'G', 'L', ';', "'"];
-        const blackKeyCodes = ['KeyS', 'KeyD', 'KeyG', 'KeyL', 'Semicolon', 'Quote'];
+        const blackKeyLabels = ['A', 'S', 'D', 'G', 'H', 'K', 'L', ';'];
+        const blackKeyCodes = ['KeyA', 'KeyS', 'KeyD', 'KeyG', 'KeyH', 'KeyK', 'KeyL', 'Semicolon'];
         let blackKeyIndex = 0;
 
         // This is the correct sequence of notes ascending from L-CTRL to /.
