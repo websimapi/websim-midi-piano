@@ -98,12 +98,22 @@ body {
     margin-top: 5px;
 }
 
+.visualizer-wrapper {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 500px; /* Controls the height of the falling notes area */
+    padding: 0 20px;
+}
+
 .full-keyboard-layout {
     display: flex;
     align-items: flex-end;
     justify-content: center;
     gap: 2px;
-    padding: 0 20px;
+    position: relative; /* Ensure it's positioned within the wrapper */
+    z-index: 2; /* Pianos above canvas */
 }
 
 .visualizer {
@@ -165,7 +175,7 @@ body {
     width: 100%;
     height: 100%;
     background: transparent;
-    z-index: 5; 
+    z-index: 1; /* Below the pianos */
     pointer-events: none; 
 }
 
@@ -177,10 +187,10 @@ body {
 }
 
 #main-piano-container {
-     position: absolute;
-     bottom: 0;
-     left: 0;
-     width: 100%;
+     position: relative; /* Changed from absolute */
+     bottom: unset;
+     left: unset;
+     width: auto; /* Changed from 100% */
      z-index: 1;
      background: rgba(0, 0, 0, 0.5);
      padding: 20px 0;

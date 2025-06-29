@@ -24,13 +24,14 @@ export class MidiPlayer {
     }
     
     setupCanvas() {
-        const pianoContainer = document.querySelector('#main-piano-container');
+        const visualizerWrapper = document.querySelector('.visualizer-wrapper');
+        const mainPianoContainer = document.querySelector('#main-piano-container');
         // Resize canvas to fit container
         const resizeCanvas = () => {
-            const rect = this.canvas.parentElement.getBoundingClientRect();
+            const rect = visualizerWrapper.getBoundingClientRect();
             this.canvas.width = rect.width;
             this.canvas.height = rect.height;
-            this.hitLineY = this.canvas.height - pianoContainer.offsetHeight;
+            this.hitLineY = this.canvas.height - mainPianoContainer.offsetHeight;
         };
         
         resizeCanvas();

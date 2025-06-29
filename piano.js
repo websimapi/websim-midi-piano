@@ -332,7 +332,7 @@ export class Piano {
             }
             
             // Find the key element by its code and play its note
-            const keyEl = document.querySelector(`[data-code="${e.code}"]`);
+            const keyEl = document.querySelector(`.piano [data-code="${e.code}"]`);
             if (keyEl && keyEl.dataset.note) {
                  this.playNote(keyEl.dataset.note);
             }
@@ -349,7 +349,7 @@ export class Piano {
             }
 
             // Find the key element by its code and stop its note
-            const keyEl = document.querySelector(`[data-code="${e.code}"]`);
+            const keyEl = document.querySelector(`.piano [data-code="${e.code}"]`);
             if (keyEl && keyEl.dataset.note) {
                 this.stopNote(keyEl.dataset.note);
             }
