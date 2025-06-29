@@ -246,7 +246,13 @@ export class Piano {
             { key: 'NumpadDecimal', label: '.', code: 'NumpadDecimal' }
         ];
         
-        const blackKeyLabels = ['N4', 'N6', 'N-ADD', 'N-SUB', 'N-MUL'];
+        const blackKeyConfig = [
+            { label: 'N4', code: 'Numpad4' },
+            { label: 'N5', code: 'Numpad5' },
+            { label: 'N-ADD', code: 'NumpadAdd' },
+            { label: 'N-SUB', code: 'NumpadSubtract' },
+            { label: 'N-MUL', code: 'NumpadMultiply' }
+        ];
         let blackKeyIndex = 0;
         const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
@@ -271,8 +277,10 @@ export class Piano {
 
             if (['C', 'D', 'F', 'G', 'A'].includes(noteName)) {
                 const blackNote = `${noteName}#${startOctave}`;
-                const label = blackKeyLabels[blackKeyIndex] || '';
-                const blackKey = this.createKeyElement('black', blackNote, label, null); // No keyboard mapping for these
+                const config = blackKeyConfig[blackKeyIndex];
+                const label = config ? config.label : '';
+                const code = config ? config.code : null;
+                const blackKey = this.createKeyElement('black', blackNote, label, code);
                 blackKeyIndex++;
 
                 // Adjust left position to account for R-SHIFT key
