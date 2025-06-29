@@ -14,8 +14,7 @@ export class Piano {
         this.whiteKeyMap = {
             'KeyQ': 'C', 'KeyW': 'D', 'KeyE': 'E', 'KeyR': 'F', 'KeyT': 'G', 
             'KeyY': 'A', 'KeyU': 'B', 'KeyI': 'C', 'KeyO': 'D', 'KeyP': 'E',
-            'BracketLeft': 'F', 'BracketRight': 'G', 'Backslash': 'A',
-            'Numpad7': 'B', 'Home': 'B'
+            'BracketLeft': 'F', 'BracketRight': 'G', 'Backslash': 'A'
         };
         
         this.blackKeyMap = {
@@ -32,18 +31,16 @@ export class Piano {
         pianoElement.innerHTML = '';
         
         // Define keyboard key labels in order for playable keys
-        const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\', '7/Home'];
-        const blackKeyLabels = ['2', '3', '5', '6', '7', '9', '0', '=', '⌫', '/'];
+        const whiteKeyLabels = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']', '\\'];
+        const blackKeyLabels = ['2', '3', '5', '6', '7', '9', '0', '-', '=', '⌫'];
         
         let whiteKeyIndex = 0;
         let blackKeyIndex = 0;
         
         // Create a visual TAB key on the left (non-playable, just for reference)
         const tabKey = document.createElement('div');
-        tabKey.className = 'piano-key white-key';
+        tabKey.className = 'piano-key white-key function-key';
         tabKey.textContent = 'TAB';
-        tabKey.style.opacity = '0.7'; // Make it slightly dimmer to show it's not playable
-        tabKey.style.cursor = 'default';
         pianoElement.appendChild(tabKey);
         
         // Create 2 octaves of keys
@@ -83,7 +80,7 @@ export class Piano {
                     blackKey.addEventListener('mouseleave', () => this.stopNote(blackNoteWithOctave));
                     
                     // Position black key between white keys (adjusted for the extra TAB key)
-                    const leftPosition = (i * 62) + 42 + (octave * 434) + 62; // +62px for the TAB key offset
+                    const leftPosition = (i * 62) + 42 + (octave * 434) + 62;
                     blackKey.style.left = `${leftPosition}px`;
                     
                     pianoElement.appendChild(blackKey);
@@ -91,26 +88,10 @@ export class Piano {
             }
         }
         
-        // Add the extra white key for Numpad7/Home after the second octave
-        const extraWhiteKey = document.createElement('div');
-        const extraNote = `B${this.currentOctave + 1}`;
-        
-        extraWhiteKey.className = 'piano-key white-key';
-        extraWhiteKey.dataset.note = extraNote;
-        extraWhiteKey.textContent = whiteKeyLabels[whiteKeyIndex] || '';
-        
-        extraWhiteKey.addEventListener('mousedown', () => this.playNote(extraNote));
-        extraWhiteKey.addEventListener('mouseup', () => this.stopNote(extraNote));
-        extraWhiteKey.addEventListener('mouseleave', () => this.stopNote(extraNote));
-        
-        pianoElement.appendChild(extraWhiteKey);
-        
-        // Add the octave control key (8/Up) - styled like TAB key
+        // Add a visual key for Octave Up on the right
         const octaveUpKey = document.createElement('div');
-        octaveUpKey.className = 'piano-key white-key';
-        octaveUpKey.textContent = '8/↑';
-        octaveUpKey.style.opacity = '0.7'; // Make it slightly dimmer to show it's not playable
-        octaveUpKey.style.cursor = 'default';
+        octaveUpKey.className = 'piano-key white-key function-key';
+        octaveUpKey.textContent = '8/Up';
         pianoElement.appendChild(octaveUpKey);
     }
     
@@ -154,11 +135,6 @@ export class Piano {
                     octaveOffset = 1;
                 }
                 
-                // Special case for the extra white key (Numpad7/Home)
-                if (e.code === 'Numpad7' || e.code === 'Home') {
-                    octaveOffset = 1;
-                }
-                
                 const noteWithOctave = `${note}${this.currentOctave + octaveOffset}`;
                 this.playNote(noteWithOctave);
             }
@@ -179,11 +155,6 @@ export class Piano {
                 const blackKeyIndex = Object.keys(this.blackKeyMap).indexOf(e.code);
                 
                 if (whiteKeyIndex > 6 || blackKeyIndex > 4) {
-                    octaveOffset = 1;
-                }
-                
-                // Special case for the extra white key (Numpad7/Home)
-                if (e.code === 'Numpad7' || e.code === 'Home') {
                     octaveOffset = 1;
                 }
                 
