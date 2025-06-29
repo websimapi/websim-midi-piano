@@ -166,7 +166,8 @@ export class MidiPlayer {
             velocity: note.velocity,
             isBlack: note.name.includes('#'),
             played: false,
-            released: false
+            released: false,
+            hitAnimationStarted: false // Track the new animation state
         };
         
         this.fallingNotes.push(fallingNote);
@@ -203,8 +204,14 @@ export class MidiPlayer {
         const keyRect = keyElement.getBoundingClientRect();
         const canvasRect = this.canvas.getBoundingClientRect();
         
+        // Adjust x-position for better alignment
+        // We calculate the position relative to the piano element itself, 
+        // then add the piano's offset from the canvas.
+        const pianoXInCanvas = pianoRect.left - canvasRect.left;
+        const keyXInPiano = keyRect.left - pianoRect.left;
+
         return {
-            x: (keyRect.left - canvasRect.left), // Remove hardcoded offset
+            x: pianoXInCanvas + keyXInPiano,
             width: keyRect.width
         };
     }
@@ -232,6 +239,12 @@ export class MidiPlayer {
                 this.activeNotesByFallingNote.set(note.id, note.name);
             }
             
+            // When note hits the piano, start the fill animation
+            if (note.played && !note.hitAnimationStarted) {
+                this.startKeyHitAnimation(note);
+                note.hitAnimationStarted = true;
+            }
+
             // Release note after duration with more generous timing tolerance
             if (note.played && !note.released && this.currentTime >= note.time + note.duration - 0.02) {
                 if (this.activeNotesByFallingNote.has(note.id)) {
@@ -241,8 +254,10 @@ export class MidiPlayer {
                 note.released = true;
             }
             
-            // Draw note
-            this.drawFallingNote(note);
+            // Draw note only if it hasn't started the hit animation
+            if (!note.hitAnimationStarted) {
+                this.drawFallingNote(note);
+            }
             
             // Remove note if it's far below the screen
             const shouldKeep = note.y < this.canvas.height + 50;
@@ -270,6 +285,9 @@ export class MidiPlayer {
         // Check if song is finished
         if (this.midiData && this.currentTime > this.midiData.duration + 1) {
             this.stop();
+            // After stopping, reactivate the play button.
+            document.getElementById('play-btn').disabled = this.midiData === null;
+            document.getElementById('stop-btn').disabled = true;
         }
     }
     
@@ -296,6 +314,30 @@ export class MidiPlayer {
                 note.released = true;
             }
         });
+    }
+
+    startKeyHitAnimation(note) {
+        const keyElement = document.querySelector(`[data-note="${note.name}"]`);
+        if (!keyElement) return;
+
+        // Ensure key is visually active
+        keyElement.classList.add('active');
+
+        // Determine fill color based on key type
+        const fillColor = note.isBlack 
+            ? 'linear-gradient(to bottom, #ff6b6b 0%, #ee5a52 100%)' 
+            : 'linear-gradient(to bottom, #4ecdc4 0%, #44a08d 100%)';
+
+        // Apply background fill animation
+        keyElement.style.background = `linear-gradient(to top, ${fillColor} 0% 100%)`; // Initial state (fully filled)
+        
+        // This forces a reflow, making the transition work reliably
+        void keyElement.offsetWidth; 
+
+        // Apply the transition for the wipe effect
+        keyElement.style.transition = `background-position ${note.duration}s linear`;
+        keyElement.style.backgroundSize = '100% 200%';
+        keyElement.style.backgroundPosition = '0% 100%';
     }
     
     drawFallingNote(note) {
