@@ -95,15 +95,16 @@ export class FallingNotesRenderer {
         
         ctx.lineWidth = 2;
         
-        // Draw note rectangle
-        ctx.fillRect(note.x, note.y, note.width, note.height);
-        ctx.strokeRect(note.x, note.y, note.width, note.height);
+        // Draw note rectangle extending upwards from note.y
+        ctx.fillRect(note.x, note.y - note.height, note.width, note.height);
+        ctx.strokeRect(note.x, note.y - note.height, note.width, note.height);
         
-        // Add note name text
+        // Add note name text at the bottom of the rectangle
         ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
         ctx.font = '10px Arial';
         ctx.textAlign = 'center';
-        ctx.fillText(note.name, note.x + note.width / 2, note.y + 15);
+        ctx.textBaseline = 'bottom'; // Align text to the bottom
+        ctx.fillText(note.name, note.x + note.width / 2, note.y - 5); // 5px padding from bottom
         
         ctx.restore();
     }
