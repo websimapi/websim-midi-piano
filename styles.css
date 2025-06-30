@@ -168,7 +168,7 @@ body {
     align-items: flex-end;
     flex-grow: 1; /* Allow wrapper to grow */
     width: 100%;
-    overflow: hidden; /* Prevent overflow issues with responsive layout */
+    padding: 0 20px;
 }
 
 .full-keyboard-layout {
@@ -176,9 +176,7 @@ body {
     align-items: flex-end;
     justify-content: center;
     gap: 2px;
-    width: 100%; /* Take full width */
-    height: 100%; /* Take full height */
-    position: relative;
+    position: relative; /* Ensure it's positioned within the wrapper */
     z-index: 2; /* Pianos above canvas */
 }
 
@@ -187,7 +185,6 @@ body {
     flex-shrink: 0; 
     width: 1020px; 
     height: 500px; 
-    align-items: center;
 }
 
 .game-area {
@@ -197,15 +194,11 @@ body {
     justify-content: flex-end; 
     align-items: center;
     position: relative;
-    overflow-x: hidden; /* changed from auto */
-    padding: 0 20px;
+    overflow-x: auto; 
 }
 
 .sub-keyboards-container {
-    display: flex;
-    order: -1;
-    gap: 2px;
-    align-items: flex-end;
+    display: none; 
 }
 
 .sub-keyboard-container {
@@ -217,10 +210,6 @@ body {
     justify-content: center;
     height: fit-content; 
     border-radius: 8px; 
-}
-
-#left-sub-keyboard-container {
-    order: -1;
 }
 
 .sub-keyboard-container .piano {
@@ -268,7 +257,6 @@ body {
      z-index: 1;
      background: rgba(0, 0, 0, 0.5);
      padding: 20px 0;
-     order: 0;
 }
 
 .piano {
@@ -396,67 +384,19 @@ body {
     color: #ff6b6b;
 }
 
-@media (max-width: 1600px) {
-    .game-area {
-        padding: 0;
-    }
-
-    .full-keyboard-layout {
-        flex-direction: column;
-        justify-content: flex-start;
-        align-items: center;
-        position: absolute;
-        top: 0;
-        left: 0;
-        gap: 0;
-    }
-
-    #main-piano-container {
-        position: absolute;
-        top: 30%;
-        transform: translateY(-50%);
-        padding: 10px 0;
-        order: -1; /* Move main piano to be processed first for layout */
-    }
-    
-    .sub-keyboards-container {
-        position: absolute;
-        bottom: 10px;
-        justify-content: center;
-        width: 100%;
-        display: flex; /* Ensure this is flex for gap to work */
-        gap: 2px;
-        align-items: flex-end;
-        order: 1; /* Move sub keyboards to the bottom visually */
-    }
-
-    .sub-keyboard-container {
-        transform: scale(0.9);
-        transform-origin: bottom center;
-    }
-}
-
 @media (max-width: 768px) {
-    #main-piano-container {
-        transform: scale(0.7) translateY(-50%);
-        transform-origin: center center;
-        top: 35%; /* Adjust for smaller scale */
-    }
-
-    .sub-keyboard-container {
+    .piano {
         transform: scale(0.7);
-        transform-origin: bottom center;
+        transform-origin: center;
     }
     
     .controls {
         flex-direction: column;
         gap: 10px;
-        align-items: stretch;
-        padding: 8px;
     }
     
-    .track-controls {
-        justify-content: center;
+    .key-mapping {
+        font-size: 14px;
     }
 }
 

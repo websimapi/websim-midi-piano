@@ -12,10 +12,9 @@ export class FallingNotesRenderer {
         const keyPosition = this.getKeyPosition(note.name);
         if (keyPosition === null) return;
         
-        // Calculate note height based on duration
-        const minHeight = 30;
-        const maxHeight = 100;
-        const durationHeight = Math.min(maxHeight, Math.max(minHeight, note.duration * 40));
+        // Calculate note height based on duration and fall speed.
+        const minHeight = 20; // Minimum visible height for very short notes.
+        const durationHeight = Math.max(minHeight, note.duration * this.noteSpeed);
         
         const fallingNote = {
             id: this.nextNoteId++,
@@ -24,7 +23,7 @@ export class FallingNotesRenderer {
             y: 0,
             width: keyPosition.width * 0.9,
             height: durationHeight,
-            targetY: keyPosition.hitLineY - durationHeight,
+            targetY: keyPosition.hitLineY, // The top of the note should hit the line
             time: note.time,
             duration: note.duration,
             velocity: note.velocity,
@@ -57,9 +56,7 @@ export class FallingNotesRenderer {
         const keyRect = keyElement.getBoundingClientRect();
         const canvasRect = this.canvasManager.getCanvasRect();
 
-        // Calculate the hit line Y-coordinate based on the piano container's top position relative to the canvas.
-        // This works for both normal and small-screen layouts.
-        const hitLineY = pianoContainerRect.top - canvasRect.top;
+        const hitLineY = this.canvasManager.canvas.height - pianoContainerRect.height;
         
         const pianoContainerXInCanvas = pianoContainerRect.left - canvasRect.left;
         const keyXInPiano = keyRect.left - pianoContainerRect.left;
