@@ -39,15 +39,21 @@ export class Piano {
     }
     
     playNote(note) {
-        if (!this.activeKeys.has(note)) {
-            // Start audio context on first user interaction
-            if (Tone.context.state !== 'running') {
-                Tone.context.resume();
-            }
-            this.activeKeys.add(note);
-            this.synth.triggerAttack(note);
-            this.highlightKey(note, true);
+        // If the note is already active, we need to re-trigger it for fast repetitions.
+        // This is common in MIDI files (e.g., fast trills or drum rolls on a single key).
+        // First, stop the note without affecting its visual 'active' state.
+        if (this.activeKeys.has(note)) {
+            this.synth.triggerRelease(note);
+            this.activeKeys.delete(note);
         }
+
+        // Now, play the note again.
+        if (Tone.context.state !== 'running') {
+            Tone.context.resume();
+        }
+        this.activeKeys.add(note);
+        this.synth.triggerAttack(note);
+        this.highlightKey(note, true);
     }
     
     stopNote(note) {
