@@ -19,6 +19,7 @@ class App {
         const stopBtn = document.getElementById('stop-btn');
         const delaySlider = document.getElementById('midi-delay');
         const delayValueSpan = document.getElementById('delay-value');
+        const synthTypeSelect = document.getElementById('synth-type');
         
         delaySlider.addEventListener('input', () => {
             const newDelay = parseFloat(delaySlider.value);
@@ -33,6 +34,8 @@ class App {
         midiFileInput.addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (file) {
+                // When a new file is loaded, ensure the current instrument is ready
+                await this.piano.ensureSynthReady();
                 const timeOffset = parseFloat(delaySlider.value);
                 const trackInfo = await this.midiPlayer.loadMidi(file, timeOffset);
                 if (trackInfo) {
@@ -47,7 +50,10 @@ class App {
             }
         });
         
-        playBtn.addEventListener('click', () => {
+        playBtn.addEventListener('click', async () => {
+            // Ensure instrument is loaded before playing
+            await this.piano.ensureSynthReady();
+
             if (this.midiPlayer.isPlaying) {
                 this.midiPlayer.pause();
                 playBtn.textContent = 'Play';
@@ -66,6 +72,24 @@ class App {
             stopBtn.disabled = true;
             playBtn.textContent = 'Play';
         });
+
+        this.piano.onSynthLoading = (isLoading) => {
+            if (isLoading) {
+                synthTypeSelect.disabled = true;
+                synthTypeSelect.classList.add('loading');
+                if (!this.midiPlayer?.isPlaying) {
+                    playBtn.disabled = true;
+                    playBtn.textContent = 'Loading...';
+                }
+            } else {
+                synthTypeSelect.disabled = false;
+                synthTypeSelect.classList.remove('loading');
+                if (playBtn.textContent === 'Loading...') {
+                    playBtn.disabled = this.midiPlayer?.midiLoader?.midiData === null;
+                    playBtn.textContent = 'Play';
+                }
+            }
+        };
     }
 
     updateTrackControls(tracks) {

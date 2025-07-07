@@ -83,6 +83,26 @@ body {
     gap: 5px;
 }
 
+.synth-select-container label {
+    font-size: 14px;
+    color: #ccc;
+}
+
+.control-select {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+    cursor: pointer;
+}
+
+.control-select.loading {
+    cursor: wait;
+    opacity: 0.7;
+    background-color: rgba(255, 199, 55, 0.2);
+}
+
 .effects-container {
     display: flex;
     align-items: center;
