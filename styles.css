@@ -38,7 +38,7 @@ body {
     display: flex;
     justify-content: flex-start;
     align-items: center;
-    gap: 10px;
+    gap: 15px;
     flex-wrap: nowrap;
     padding: 8px 16px;
     background: rgba(0, 0, 0, 0.3);
@@ -67,6 +67,38 @@ body {
 .shift-info {
     text-align: center;
     opacity: 0.7;
+}
+
+.sound-modifier-controls {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.synth-select-container {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.effects-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.effects-container > label {
+    font-size: 14px;
+    color: #ccc;
+}
+
+.effect-toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
 }
 
 .file-input {

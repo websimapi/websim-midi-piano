@@ -31,6 +31,28 @@
             <div class="shift-info">
                 <small>(Numpad Enter: Adjust right sub-keyboard)</small>
             </div>
+
+            <div class="sound-modifier-controls">
+                <div class="synth-select-container">
+                    <label for="synth-type">Synth:</label>
+                    <select id="synth-type" class="control-select">
+                        <option value="Synth">Default</option>
+                        <option value="AMSynth">AM</option>
+                        <option value="FMSynth">FM</option>
+                    </select>
+                </div>
+                <div class="effects-container">
+                    <label>Effects:</label>
+                    <div class="effect-toggle">
+                        <input type="checkbox" id="reverb-toggle">
+                        <label for="reverb-toggle">Reverb</label>
+                    </div>
+                    <div class="effect-toggle">
+                        <input type="checkbox" id="delay-toggle">
+                        <label for="delay-toggle">Delay</label>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div id="track-controls" class="track-controls">
