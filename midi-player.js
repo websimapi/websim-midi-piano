@@ -143,9 +143,7 @@ export class MidiPlayer {
 
         this.canvasManager.clear();
 
-        for (const note of this.piano.activeKeys) {
-            this.piano.stopNote(note);
-        }
+        this.piano.stopAll();
     }
 
     setTrackEnabled(trackIndex, isEnabled) {

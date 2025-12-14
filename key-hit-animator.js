@@ -16,10 +16,15 @@ export class KeyHitAnimator {
         keyElement.style.backgroundImage = gradient;
         keyElement.style.backgroundRepeat = 'no-repeat';
         keyElement.style.backgroundPosition = 'top center';
+        
+        // Disable transition explicitly to ensure the reset to 0% is instantaneous
+        // This fixes the issue where rapid re-triggering would not visually reset the bar
+        keyElement.style.transition = 'none';
         keyElement.style.backgroundSize = '100% 0%';
         
-        void keyElement.offsetWidth;
+        void keyElement.offsetWidth; // Force reflow to commit the 0% size
         
+        // Start the fill animation
         keyElement.style.transition = `background-size ${note.duration}s linear`;
         keyElement.style.backgroundSize = '100% 100%';
     }
