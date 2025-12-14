@@ -122,8 +122,8 @@ export class FallingNotesRenderer {
             // Draw note
             this.drawFallingNote(note);
             
-            // Remove note if it's far below the screen
-            const shouldKeep = note.y < this.canvasManager.canvas.height + 50;
+            // Remove note if it's far below the screen (checking top of note)
+            const shouldKeep = (note.y - note.height) < (this.canvasManager.canvas.height + 50);
             
             return shouldKeep;
         });

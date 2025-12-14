@@ -232,7 +232,13 @@ export class MidiPlayer {
 
             this.fallingNotesRenderer.drawFallingNote(note);
 
-            const shouldKeep = note.y < this.canvasManager.canvas.height + 50;
+            // Keep the note if it is still playing OR if its visual representation (top edge) is still on screen
+            // The previous check only looked at the bottom edge (y), which caused long notes to be culled early
+            const isVisible = (note.y - note.height) < (this.canvasManager.canvas.height + 50);
+            const isPlaying = note.played && !note.released;
+            
+            const shouldKeep = isVisible || isPlaying;
+
             if (!shouldKeep && this.activeNotesByFallingNote.has(note.id)) {
                 this.piano.stopNote(note.name);
                 this.activeNotesByFallingNote.delete(note.id);
