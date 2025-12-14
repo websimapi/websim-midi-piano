@@ -30,6 +30,13 @@ export class MidiPlayer {
         }
         const success = await this.midiLoader.loadMidi(file, timeOffset);
         if (success) {
+            // Update total time display
+            const duration = this.midiLoader.getDuration();
+            const totalTimeDisplay = document.getElementById('total-time-display');
+            if (totalTimeDisplay) {
+                totalTimeDisplay.textContent = this.formatTime(duration);
+            }
+
             // By default, enable all tracks
             const trackInfo = this.midiLoader.getTrackInfo();
             this.activeTrackIndices.clear();
@@ -198,6 +205,7 @@ export class MidiPlayer {
         if (!this.isPlaying) return;
 
         this.currentTime = (performance.now() - this.startTime) / 1000;
+        this.updateTimelineUI();
 
         this.canvasManager.clear();
 
@@ -210,12 +218,18 @@ export class MidiPlayer {
             note.y = note.targetY - (timeToHit * this.fallingNotesRenderer.noteSpeed);
 
             if (!note.hidden && !note.played && this.currentTime >= note.time - 0.05) {
-                this.piano.playNote(note.name);
-                note.played = true;
-                this.activeNotesByFallingNote.set(note.id, note.name);
+                if (this.currentTime < note.time + note.duration) {
+                    this.piano.playNote(note.name);
+                    note.played = true;
+                    this.activeNotesByFallingNote.set(note.id, note.name);
+                } else {
+                    // Note already finished (e.g. seeking past it), mark as processed without playing
+                    note.played = true;
+                    note.released = true;
+                }
             }
 
-            if (!note.hidden && note.played && !note.hitAnimationStarted) {
+            if (!note.hidden && note.played && !note.hitAnimationStarted && !note.released) {
                 this.keyHitAnimator.startKeyHitAnimation(note);
                 note.hitAnimationStarted = true;
             }
@@ -259,6 +273,82 @@ export class MidiPlayer {
             this.stop();
             document.getElementById('play-btn').disabled = this.midiLoader.midiData === null;
             document.getElementById('stop-btn').disabled = true;
+        }
+    }
+
+    formatTime(seconds) {
+        if (!seconds && seconds !== 0) return "0:00";
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    updateTimelineUI() {
+        if (!this.midiLoader.midiData) return;
+        
+        const duration = this.midiLoader.getDuration();
+        const progress = Math.min(100, Math.max(0, (this.currentTime / duration) * 100));
+        
+        const progressBar = document.getElementById('timeline-progress');
+        const handle = document.getElementById('timeline-handle');
+        const timeDisplay = document.getElementById('current-time-display');
+        
+        if (progressBar) progressBar.style.width = `${progress}%`;
+        if (handle) handle.style.left = `${progress}%`;
+        if (timeDisplay) timeDisplay.textContent = this.formatTime(this.currentTime);
+    }
+
+    seek(time) {
+        if (!this.midiLoader.midiData) return;
+        
+        const duration = this.midiLoader.getDuration();
+        time = Math.max(0, Math.min(time, duration));
+        
+        // Stop current sounds
+        this.piano.stopAll();
+        this.activeNotesByFallingNote.clear();
+        
+        // Clear visuals
+        this.keyHitAnimator.pauseCSSHitAnimations();
+        this.fallingNotesRenderer.reset();
+        this.lastScheduleTime = -100; // Reset so scheduling happens immediately
+        
+        // Update time state
+        if (this.isPlaying) {
+            this.startTime = performance.now() - (time * 1000);
+            this.currentTime = time;
+        } else {
+            this.pausedTime = time;
+            this.currentTime = time;
+            // If paused, we need to manually update UI to show we seeked
+            this.updateTimelineUI();
+            
+            // Render a static frame so user sees notes at new position
+            this.canvasManager.clear();
+            
+            // We need to temporarily schedule notes around this time to draw them
+            const allNotes = this.midiLoader.getAllNotes(undefined);
+            allNotes.forEach(note => {
+                const isHidden = !this.activeTrackIndices.has(note.track);
+                this.fallingNotesRenderer.scheduleNote(note, this.currentTime, isHidden);
+            });
+            
+            // Draw them without triggering audio or playing logic
+            // We manually manipulate fallingNotes just for drawing
+            this.fallingNotesRenderer.fallingNotes = this.fallingNotesRenderer.fallingNotes.filter(note => {
+                // Calculate y position based on current time
+                const timeToHit = note.time - this.currentTime;
+                note.y = note.targetY - (timeToHit * this.fallingNotesRenderer.noteSpeed);
+                
+                // Only keep visible ones
+                const isVisible = (note.y - note.height) < (this.canvasManager.canvas.height + 50) && 
+                                  (note.y > -note.height);
+                
+                if (isVisible) {
+                    this.fallingNotesRenderer.drawFallingNote(note);
+                }
+                return isVisible;
+            });
         }
     }
 

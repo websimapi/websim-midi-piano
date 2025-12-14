@@ -66,6 +66,42 @@ class App {
             stopBtn.disabled = true;
             playBtn.textContent = 'Play';
         });
+
+        this.setupTimelineListeners();
+    }
+
+    setupTimelineListeners() {
+        const timelineContainer = document.getElementById('timeline-container');
+        let isDragging = false;
+
+        const handleSeek = (e) => {
+            if (!this.midiPlayer.midiLoader.midiData) return;
+            
+            const rect = timelineContainer.getBoundingClientRect();
+            const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+            const percentage = x / rect.width;
+            
+            const duration = this.midiPlayer.midiLoader.getDuration();
+            const seekTime = duration * percentage;
+            
+            this.midiPlayer.seek(seekTime);
+        };
+
+        timelineContainer.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            handleSeek(e);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                e.preventDefault();
+                handleSeek(e);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
     }
 
     updateTrackControls(tracks) {
